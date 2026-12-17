@@ -1,0 +1,10 @@
+`include "disciplines.vams"
+module temporal_random(a, b, c);
+    inout a, b, c;
+    electrical a, b, c;
+    analog begin
+        I(a) <+ V(a) * $arandom();
+        I(b) <+ V(b) * $arandom(123);
+        I(c) <+ V(c) * $random();
+    end
+endmodule

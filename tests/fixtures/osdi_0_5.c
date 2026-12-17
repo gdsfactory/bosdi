@@ -41,6 +41,7 @@ typedef struct { uint32_t map[2]; double r, current, charge; } Instance;
 uint32_t OSDI_VERSION_MAJOR = 0;
 uint32_t OSDI_VERSION_MINOR = 5;
 uint32_t OSDI_NUM_DESCRIPTORS = 1;
+uint32_t OSDI_DESCRIPTOR_SIZE = sizeof(OsdiDescriptor);
 
 static void *access_param(void *i, void *m, uint32_t id, uint32_t flags) {
     (void)flags;

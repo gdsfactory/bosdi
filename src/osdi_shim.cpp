@@ -443,6 +443,25 @@ NB_MODULE(osdi_shim_nb, m) {
     // the GIL; Python owns and retains every registered array.
     m.def("runtime_addresses", []() {
         return std::map<std::string, uintptr_t>{
+            {"bosdi_model_jacobian_flags", reinterpret_cast<uintptr_t>(&bosdi_model_jacobian_flags)},
+            {"bosdi_temporal_abi_version", reinterpret_cast<uintptr_t>(&bosdi_temporal_abi_version)},
+            {"bosdi_temporal_capabilities_v2", reinterpret_cast<uintptr_t>(&bosdi_temporal_capabilities_v2)},
+            {"bosdi_load_osdi_temporal_v2", reinterpret_cast<uintptr_t>(&bosdi_load_osdi_temporal_v2)},
+            {"bosdi_temporal_model_info_v2", reinterpret_cast<uintptr_t>(&bosdi_temporal_model_info_v2)},
+            {"bosdi_temporal_entity_seed_v2", reinterpret_cast<uintptr_t>(&bosdi_temporal_entity_seed_v2)},
+            {"bosdi_temporal_create_v2", reinterpret_cast<uintptr_t>(&bosdi_temporal_create_v2)},
+            {"bosdi_temporal_free_v2", reinterpret_cast<uintptr_t>(&bosdi_temporal_free_v2)},
+            {"bosdi_temporal_eval_v2", reinterpret_cast<uintptr_t>(&bosdi_temporal_eval_v2)},
+            {"bosdi_temporal_validate_v2", reinterpret_cast<uintptr_t>(&bosdi_temporal_validate_v2)},
+            {"bosdi_temporal_publish_v2", reinterpret_cast<uintptr_t>(&bosdi_temporal_publish_v2)},
+            {"bosdi_temporal_discard_v2", reinterpret_cast<uintptr_t>(&bosdi_temporal_discard_v2)},
+            {"bosdi_temporal_observe_v2", reinterpret_cast<uintptr_t>(&bosdi_temporal_observe_v2)},
+            {"bosdi_temporal_observed_workers_v2", reinterpret_cast<uintptr_t>(&bosdi_temporal_observed_workers_v2)},
+            {"bosdi_load_osdi_current", reinterpret_cast<uintptr_t>(&bosdi_load_osdi_current)},
+            {"bosdi_model_coordinate", reinterpret_cast<uintptr_t>(&bosdi_model_coordinate)},
+            {"bosdi_model_coordinate_text", reinterpret_cast<uintptr_t>(&bosdi_model_coordinate_text)},
+            {"bosdi_model_coordinate_attribute", reinterpret_cast<uintptr_t>(&bosdi_model_coordinate_attribute)},
+
             {"bosdi_setup_batch_delays_checked", reinterpret_cast<uintptr_t>(&bosdi_setup_batch_delays_checked)},
             {"bosdi_stage_lanes_checked", reinterpret_cast<uintptr_t>(&bosdi_stage_lanes_checked)},
             {"bosdi_stage_prepared_delays", reinterpret_cast<uintptr_t>(&bosdi_stage_prepared_delays)},

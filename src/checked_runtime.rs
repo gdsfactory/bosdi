@@ -191,6 +191,7 @@ pub extern "C" fn bosdi_free_model(id: u32) -> bool {
     if handles.values().any(|h| h.model_id == id) {
         return false;
     }
+    let Some(_temporal_guard) = temporal_runtime::unload_guard(id) else { return false; };
     let Ok(mut registry) = OSDI_REGISTRY.try_write() else {
         return false;
     };
@@ -258,6 +259,7 @@ pub unsafe extern "C" fn bosdi_setup_batch_checked(
     {
         return finish(invalid(), error);
     }
+    if m.temporal.is_some() { return finish(diagnostic(-7, b"temporal registration requires ABI 2"), error); }
     if let Some(message) = &m.delay_error {
         return finish(diagnostic(-7, message.as_bytes()), error);
     }

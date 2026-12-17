@@ -1,0 +1,21 @@
+nature OpticalField;
+ units="sqrt(W)";
+ access=E;
+ abstol=1e-8;
+endnature
+nature OpticalFlux;
+ units="sqrt(W)";
+ access=F;
+ abstol=1e-8;
+endnature
+discipline light;
+ potential OpticalField;
+ flow OpticalFlux;
+ potential.abstol=1e-7;
+ domain continuous;
+enddiscipline
+module optical(p,n);
+ inout p,n;
+ light p,n;
+ analog F(p,n) <+ E(p,n);
+endmodule

@@ -1,0 +1,17 @@
+OSDI compatibility declarations
+Copyright (c) 2026 Chris Daunt
+SPDX-License-Identifier: MIT OR Apache-2.0
+
+osdi_current.h is the permissively licensed compatibility header authored in
+GDSF CircuitSim commit b9124c30794424c6001034a54d9fa59f74e86bab, reproduced
+with attribution. src/abi.rs and src/metadata.rs describe the same interface.
+No compiler or reference-simulator runtime implementation is included.
+
+Interface reference: OpenVAF-Reloaded/OpenVAF
+c8f7a30143e8ac28cc68819879ba1f8b2f12e535,
+openvaf/osdi/header/osdi_0_5.h (upstream GPL-3.0-only).
+Upstream SHA-256:
+f6347b5636f048c988e6f0e44fb526b06a24672abacd51cd3441152177c69e6f
+The upstream header is not vendored as the current runtime interface.
+These are compatibility declarations, not a claim of clean-room development
+or a change to upstream licensing. External artifacts retain their licenses.

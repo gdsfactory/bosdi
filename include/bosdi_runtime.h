@@ -22,6 +22,45 @@ BosdiModelMetadata load_osdi_library_with_analysis(const char *path, uint32_t ve
 BosdiModelMetadata load_osdi_library_with_simparams(const char *path, uint32_t version,
     double temperature, uint32_t analysis, const char *const *names,
     const double *values, size_t count);
+/* Current experimental 0.5 adapter (capability 128). Existing loaders above
+ * deliberately select legacy 0.4/0.5 and reject current strides. Never auto-detect
+ * a revision from size. Before calling, the host must verify its approved pack
+ * manifest AND artifact hashes and assert the matching artifact ABI tag below.
+ * Informational compiler/header strings are not checked by BOSDI. Native shared
+ * libraries remain trusted executable code. Index selects one descriptor.
+ * Unsupported tag/stride/index/temporal capabilities fail before setup/eval.
+ */
+#define BOSDI_CURRENT_OSDI_ABI_TAG "osdi-0.5-c8f7a30143e8ac28cc68819879ba1f8b2f12e535"
+BosdiModelMetadata bosdi_load_osdi_current(const char *path, const char *artifact_abi_tag,
+    size_t descriptor_index, double temperature, uint32_t analysis,
+    const char *const *names, const double *values, size_t count);
+/* Current coordinates use resolved producer indices (UINT32_MAX = absent).
+ * Unknowns and residual rows are separate physical coordinate axes. Attribute
+ * inheritance resolves root to leaf, overriding by name. Hidden discipline
+ * natures already include overrides; they are not appended twice.
+ * All metadata is copied on load; output storage is caller-owned.
+ */
+typedef struct BosdiCoordinateMetadata {
+    uint32_t nature, base_nature, ddt, idt, domain;
+    size_t num_attributes;
+} BosdiCoordinateMetadata;
+/* 0 success, -1 unknown model, -2 bad argument, -7 legacy metadata unsupported. */
+int32_t bosdi_model_coordinate(uint32_t model, size_t node, bool residual,
+    BosdiCoordinateMetadata *out);
+/* field 0=name, 1=base name, 2=discipline; 3+2*k=attribute name,
+ * 4+2*k=attribute string value (empty for numeric attributes).
+ * NULL/0 queries required UTF-8 bytes; no terminator or truncation. */
+int32_t bosdi_model_coordinate_text(uint32_t model, size_t node, bool residual,
+    size_t field, uint8_t *out, size_t len, size_t *required);
+/* Attribute kind 0=string, 1=integer, 2=real. Numeric value is zero for strings. */
+int32_t bosdi_model_coordinate_attribute(uint32_t model, size_t node, bool residual,
+    size_t attribute, uint32_t *kind, double *number);
+/* Exact current producer flags in raw descriptor entry order. Query NULL/0;
+ * otherwise len must equal count. Structural presence bits 4/8 select each
+ * derivative axis, CONST 1/2 and WEAK_CONST 16/32 are retained independently.
+ * Weak-only entries are not an unconditional affine certificate. Status as above. */
+int32_t bosdi_model_jacobian_flags(uint32_t model, uint32_t *out,
+    size_t len, size_t *count);
 /* Thread-local loader diagnostic: returns total byte length, copies at most
  * buf_len bytes without a NUL terminator. NULL/0 queries length. */
 size_t get_last_osdi_error(uint8_t *buf, size_t buf_len);
@@ -164,6 +203,8 @@ bool bosdi_free_model(uint32_t model);
  *                                           update_lanes_defaults_checked
  * 32    BOSDI_RESERVED_CHECKED_BOUND_RETAINED       NONE: reserved, NOT advertised         CG2
  * 64    BOSDI_CAP_EXPLICIT_CONTEXT           runtime_context_options              CG3
+ * 128   BOSDI_CAP_CURRENT_OSDI_STATIC        load_osdi_current, model_coordinate*, CG4
+ *                                           model_jacobian_flags
  * All function names above have the bosdi_ prefix. CG1 is the first local
  * checked-groups candidate (mask 7); CG2 is its integration review follow-up (31).
  * No assigned/reserved registry bit may be reused for another feature.
@@ -181,6 +222,9 @@ bool bosdi_free_model(uint32_t model);
 #define BOSDI_CAP_NAN_DEFAULT_SETUP 16ull
 #define BOSDI_RESERVED_CHECKED_BOUND_RETAINED 32ull
 #define BOSDI_CAP_EXPLICIT_CONTEXT 64ull
+/* Exact-tag current static adapter and coordinate metadata. ABI v1 additive.
+ * No hidden lifecycle, dt, model-step, transition or discontinuity transport. */
+#define BOSDI_CAP_CURRENT_OSDI_STATIC 128ull
 uint64_t bosdi_runtime_capabilities(void);
 typedef struct BosdiDelayMetadata {
     uint32_t y_node, z_node; /* raw hidden nodes; never terminals or collapsed */
@@ -279,6 +323,127 @@ int32_t bosdi_update_lanes_defaults_checked(uint64_t handle, size_t count,
     const size_t *lanes, size_t num_params, const double *params,
     const double *voltages, size_t voltages_len, const BosdiEvalContext *context,
     BosdiCallError *error, BosdiLogCallback callback, void *user);
+/* Independent temporal ABI 2. ABI-1 version, mask, contexts and symbols retain
+ * their contracts. Gate EVERY feature on temporal query bit AND v2 symbols.
+ * These are native provider transport guarantees, not solver/browser admission.
+ * Only transient analysis=2 is admitted; ABI num_states and combined temporal/
+ * delay history remain unsupported (ABI-1 fixed-delay transport is unchanged).
+ */
+#define BOSDI_TEMPORAL_CAP_NEXT_INTERVAL 256ull
+#define BOSDI_TEMPORAL_CAP_PRODUCER_DT 512ull
+#define BOSDI_TEMPORAL_CAP_ACCEPTED_HIDDEN 1024ull
+#define BOSDI_TEMPORAL_CAP_ENTITY_SEED 2048ull
+#define BOSDI_TEMPORAL_CAP_ANALYSIS_EVENTS 4096ull
+#define BOSDI_TEMPORAL_CAP_TRANSITION_SLOTS 8192ull
+#define BOSDI_TEMPORAL_CAP_DISCONTINUITY 16384ull
+uint32_t bosdi_temporal_abi_version(void);
+uint64_t bosdi_temporal_capabilities_v2(void);
+/* Same artifact manifest/hash responsibility as the ABI-1 current loader.
+ * Registrations made here CANNOT be used by ABI-1 setup/evaluation APIs.
+ */
+BosdiModelMetadata bosdi_load_osdi_temporal_v2(const char *path,
+    const char *artifact_abi_tag, size_t descriptor_index, double temperature,
+    uint32_t analysis, const char *const *names, const double *values, size_t count);
+int32_t bosdi_temporal_model_info_v2(uint32_t model, size_t *transitions,
+    size_t *resist_jac, size_t *react_jac);
+#define BOSDI_TEMPORAL_INITIAL 1u
+#define BOSDI_TEMPORAL_FINAL 2u
+#define BOSDI_TEMPORAL_ESTIMATOR 1u
+/* Version/size are read before any subsequent field. Exact size is required.
+ * options=0..3 retain ABI-1 meanings. Role 0=publishable, 1=estimator scratch.
+ * dt is supplied by the integrator and passed unchanged to eval AND accept;
+ * it is never reconstructed from endpoint times. All times/dt must be finite
+ * and nonnegative. Context and arrays are borrowed only during each call.
+ */
+typedef struct BosdiTemporalContextV2 {
+    uint32_t abi_version, struct_size, analysis, options;
+    double abstime, dt;
+    uint32_t events, role;
+} BosdiTemporalContextV2;
+typedef struct BosdiTemporalRequestV2 {
+    double bound_step; /* +infinity=absent; otherwise finite positive */
+    int32_t discontinuity; /* -1=absent; otherwise producer order >=0 */
+    uint32_t reserved; /* written as zero */
+} BosdiTemporalRequestV2;
+/* Stable seed: x=run^(entity+0x9e3779b97f4a7c15), then SplitMix64 finalizer,
+ * low 32 bits. Arithmetic wraps modulo 2^64. Producer derives individual sites.
+ * Caller supplies unique stable entity IDs; addresses/order/worker count are
+ * never used. Collisions in 32-bit seeds are possible, not a uniqueness promise.
+ */
+uint32_t bosdi_temporal_entity_seed_v2(uint64_t run_seed, uint64_t entity);
+/* New session = explicit initialization/reset boundary. NaN parameters select
+ * defaults. Fresh INIT_HIDDEN_STATE is set AFTER setup_model, on setup_instance.
+ * Immutable prepared bytes and exclusive accepted bytes are stored separately.
+ * Session creation pins model lifetime. Free invalidates all its candidates.
+ * Active parameter refresh/rebind is intentionally unavailable: create a new
+ * session explicitly, never reset an active trajectory via setup refresh.
+ */
+int32_t bosdi_temporal_create_v2(uint32_t model, size_t count, size_t num_params,
+    const double *params, uint64_t run_seed, const uint64_t *entities,
+    uint64_t *session, BosdiCallError *error, BosdiLogCallback callback, void *user);
+void bosdi_temporal_free_v2(uint64_t session);
+/* Eval returns an owned, evaluated token (zero on failure). parent=0 reads the
+ * session's accepted snapshot; otherwise parent must be validated, same-session,
+ * same-revision. This allows private whole-segment virtual sample chains.
+ * Every trial starts from that snapshot, not another trial's scratch. No state
+ * is published by eval or validate. Discard abandoned tokens, including parents.
+ * First sample: INITIAL, time=dt=0. Following samples cannot repeat INITIAL.
+ * FINAL is a separate dt=0 evaluation at the last accepted/private endpoint.
+ * Full and compact/filter forms use exactly these event flags, and analysis=2.
+ * Cancellation: discard; repeated/restarted runs: create a new seeded session.
+ * Estimator tokens cannot validate, parent another sample or publish.
+ * Buffer shapes and disjoint regions match ABI-1 checked calls; drives must also be
+ * disjoint from all five buffer arrays. All F/Q and requested
+ * raw Jacobians are checked finite; residual-only neither reads nor writes G/C.
+ * drives contains one finite host-scheduled transition output per lane/site,
+ * required for every transition-bearing evaluation (including initialization).
+ * BOSDI does not synthesize ramps, queues, corner times or sided-event physics.
+ * No arrays are retained; changing buffer addresses is safe between calls.
+ */
+int32_t bosdi_temporal_eval_v2(uint64_t session, uint64_t parent,
+    const BosdiBufferBinding *buffers, const BosdiTemporalContextV2 *context,
+    bool residual_only, const double *drives, size_t drives_len,
+    uint64_t *candidate, BosdiCallError *error, BosdiLogCallback callback, void *user);
+/* All lanes accept on isolated copies of the MATCHING evaluated candidate and
+ * matching context/voltages. Any callback diagnostic or validation failure
+ * discards those copies. No accepted state changes. A validated token is sealed.
+ */
+int32_t bosdi_temporal_validate_v2(uint64_t candidate, BosdiCallError *error,
+    BosdiLogCallback callback, void *user);
+/* All-session stage/validate/publish boundary. Host checks cancellation before
+ * this call and serializes its publication decisions. Preflight every token,
+ * then move existing snapshots without callbacks, allocation or validation.
+ * Duplicate sessions are rejected. Busy (-8) is retryable. Success consumes
+ * tokens and invalidates/frees ALL siblings/ancestors of published sessions.
+ * Failure publishes nothing. This supports whole-group atomic publication.
+ * Accepted next-interval requests constrain the FOLLOWING interval, not the
+ * evaluated interval. Host combines limits and owns integration/acceptance,
+ * rollback, localization, event scheduling and integration-history restart.
+ */
+int32_t bosdi_temporal_publish_v2(const uint64_t *candidates, size_t count);
+void bosdi_temporal_discard_v2(uint64_t candidate); /* idempotent */
+/* token=0 observes accepted state; otherwise evaluated/validated candidate.
+ * count exactly lane count; slots_len exactly lanes*transition_count*7.
+ * Slots in producer order: tbegin, tr, tf, time_tol, pending input, accepted
+ * input, output. tbegin=-1 is absent; offset zero is VALID metadata. Query before
+ * validation to see posted requests; producer accept may clear tbegin at dt=0
+ * or unchanged input. Transition acceptance is producer-owned. Requests are
+ * captured from eval and retained on acceptance, including bound_step.
+ * Invalid bounds (zero/negative/NaN/-infinity or no finite time progress), bad
+ * slot values or discontinuity<-1 fail the entire evaluation. Host still owns
+ * interval composition and representability after combining constraints.
+ * Caller owns disjoint request and slot outputs; no truncation.
+ */
+int32_t bosdi_temporal_observe_v2(uint64_t session, uint64_t candidate,
+    BosdiTemporalRequestV2 *requests, size_t count, double *slots, size_t slots_len);
+size_t bosdi_temporal_observed_workers_v2(uint64_t session);
+/* Existing checked status codes plus -9 invalid candidate/revision/phase and
+ * -10 incompatible temporal context version/size. -1 unknown/consumed token.
+ * Failed calls invalidate ALL physical output buffers; accepted state is intact.
+ * Log callbacks follow ABI-1 non-reentrancy rules. Native libraries remain
+ * trusted code; unknown opaque heap/pointer ownership is not supported.
+ */
+
 #ifdef __cplusplus
 }
 #endif
