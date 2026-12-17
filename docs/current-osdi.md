@@ -1,7 +1,6 @@
 # Current experimental OSDI 0.5 checked adapter
 
-Tracks [BOSDI #1](https://github.com/doplaydo/bosdi/issues/1) and
-[CircuitSim #416](https://github.com/doplaydo/gdsf-circuitsim/issues/416).
+Tracks [BOSDI #48](https://github.com/gdsfactory/bosdi/issues/48).
 
 ## Admission and integration pin
 
@@ -12,8 +11,8 @@ ABI and ownership contracts. Incompatible artifact tags, exported OSDI versions,
 indices are rejected before descriptor access/setup. Runtime ABI 1 consumers must reject an incompatible runtime version
 before calling its functions.
 
-CircuitSim should use this call after its own approved manifest **and artifact hash** checks, preserving its scalar
-metadata qualification and analysis gates:
+A host should use this call after its own approved manifest **and artifact hash** checks, preserving its scalar metadata
+qualification and analysis gates:
 
 ```c
 BosdiModelMetadata m = bosdi_load_osdi_current(
@@ -23,7 +22,7 @@ BosdiModelMetadata m = bosdi_load_osdi_current(
 ```
 
 The tag is an explicit caller assertion of the checked pack contract, not an untrusted string read from the binary.
-BOSDI does not implement CircuitSim's manifest allowlist or hash verification. Compiler/header provenance strings are
+BOSDI does not implement a host's manifest allowlist or hash verification. Compiler/header provenance strings are
 informational here. Size is necessary but never a future revision detector. Native model libraries remain trusted
 executable code.
 
@@ -35,10 +34,12 @@ reference digest. This does not assert that every other compiler source file is 
 `include/OSDI-NOTICE` for the permissive compatibility-declaration boundary. No compiler/reference solver runtime
 implementation was copied.
 
-The read-only simulator integration references are #421 at `b9124c30794424c6001034a54d9fa59f74e86bab` and #422 at
-`1bcdfcbff0b0beca3072441d7c69378e9f41ad9c`, under their maintained `gdsf-circuitsim/` source directories. Those drafts
-are not evidence of merged support. CircuitSim's disabled BOSDI admission must be updated separately to use this loader
-and pin the reviewed BOSDI commit containing this change.
+The bundled `include/osdi_current.h` is a test-only header generated from BOSDI's Rust records and fixture schemas by
+`scripts/generate_fixture_header.py`. It is not a producer SDK. The independent upstream-header layout check remains
+separate: supply the pinned header through `BOSDI_REFERENCE_HEADER` when qualifying a producer or target.
+
+Host integration must separately select the reviewed BOSDI revision, preserve analysis gates and qualify each consumer
+operation. Provider transport tests do not establish host numerical admission.
 
 ## Selected legacy adapters
 
@@ -96,31 +97,27 @@ The native temporal continuation uses separate ABI-2 negotiation, context, symbo
 remains static, with the same version, mask 223 and unchanged context layout. It does not advertise any temporal
 operation. Bit 32 remains reserved.
 
-Coordination is recorded on [#417](https://github.com/doplaydo/gdsf-circuitsim/issues/417),
-[#418](https://github.com/doplaydo/gdsf-circuitsim/issues/418) and
-[#419](https://github.com/doplaydo/gdsf-circuitsim/issues/419). The separate temporal registry assigns independent bits
-256..16384 after native provider tests; require both each bit and its versioned symbols. Those guarantees cover the
-bounded transport, not CircuitSim or browser admission. CircuitSim retains integration, acceptance, rollback and event
-scheduling. Its referenced drafts are still independent integration work.
+The separate temporal registry assigns independent bits 256..16384 after native provider tests; require both each bit
+and its versioned symbols. Those guarantees cover the bounded transport, not host or browser admission. The host retains
+integration, acceptance, rollback and event scheduling.
 
 ## Reproduction
 
-All commands run in `/home/cdaunt/code/bosdi`, inside Pixi. Set producer paths for your machine; the paths below
-document the actual local run. A default `openvaf-r` on this machine emits 0.5 and cannot run tests that explicitly
-request 0.4. Use a scoped PATH for the legacy suite; do not alter the user's installation.
+Run these commands from the BOSDI checkout inside Pixi. Select matching producer paths for your machine. Tests that
+explicitly request 0.4 require a 0.4 producer; use a scoped PATH for the legacy suite.
 
 ```bash
 pixi run build
-export BOSDI_OPENVAF_CURRENT=/home/cdaunt/code/openvaf-r/OpenVAF-osdi05-release/target/release/openvaf-r
-export BOSDI_REFERENCE_HEADER=/home/cdaunt/code/openvaf-r/OpenVAF-osdi05-release/openvaf/osdi/header/osdi_0_5.h
+export BOSDI_OPENVAF_CURRENT=/path/to/current/openvaf-r
+export BOSDI_REFERENCE_HEADER=/path/to/current/osdi_0_5.h
 sha256sum "$BOSDI_REFERENCE_HEADER"
 pixi run cargo test
 pixi run pytest tests/test_current_abi.py -q
 
 mkdir -p build/legacy04-bin
-ln -sf /home/cdaunt/code/bosdi/.pixi/envs/integration/lib/python3.13/site-packages/vacask_bin/data/bin/openvaf-r build/legacy04-bin/openvaf-r
+ln -sf /path/to/legacy04/openvaf-r build/legacy04-bin/openvaf-r
 PATH="$PWD/build/legacy04-bin:$PATH" \
-BOSDI_OPENVAF_05=/home/cdaunt/code/openvaf-r/OpenVAF-mb-experimental/target/release/openvaf-r \
+BOSDI_OPENVAF_05=/path/to/legacy05/openvaf-r \
 pixi run pytest -q
 ```
 
@@ -144,8 +141,8 @@ The first hook bootstrap failed certificate validation. Retrying with the machin
 verification passed **598 Python tests** (35 skipped) and **6 Rust tests**, including the exact-header C/Rust layout
 comparison. Wheel build, isolated installed-wheel smoke, and installed current-ABI scalar/batch, metadata, setup/rebind,
 fatal and concurrent worker checks also passed. All repository hooks and `git diff --check` passed. Only x86-64 Linux
-was executed; other targets and the unchanged CircuitSim drafts require their own qualification. The candidate file
-hashes and exact command outputs are recorded in the local build logs/manifest and tracker.
+was executed; other targets and host integrations require their own qualification. The candidate file hashes and exact
+command outputs are recorded in the local build logs/manifest and tracker.
 
 The wheel check uses an isolated environment and the freshly built wheel:
 
@@ -155,8 +152,6 @@ TMPDIR="$PWD/build" pixi run python scripts/smoke_wheel.py \
   --install-from build/current-wheel --model tests/compiled_osdi/resistor_va.osdi
 ```
 
-The current adapter originated on source base `f679864c29555ec98cb02c9b086baa943f1b5a41` and was integrated with the
-temporal provider and CI fixes onto gdsfactory checked-delay-groups base `d81e5beaa504f4ffd064ddfe64b7166a9ad29618`. The
-combined implementation passed 637 Python tests (35 skipped), 6 Rust tests, an isolated wheel build/smoke, and installed
-current/temporal extension checks on x86-64 Linux. Detailed local output is retained in
+The combined implementation passed 637 Python tests (35 skipped), 6 Rust tests, an isolated wheel build/smoke, and
+installed current/temporal extension checks on x86-64 Linux. Detailed local output is retained in
 `build/gdsfactory-provider-{build,rust,pytest,wheel,wheel-smoke,installed}.log`.

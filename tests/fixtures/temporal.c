@@ -61,7 +61,7 @@ static void residual(void *i, void *m, double *out) { (void)m; Instance *x=i; ou
 static void reactive(void *i, void *m, double *out) { (void)m; Instance *x=i; out[x->map[0]]+=x->q; }
 static void jacobian(void *i, void *m, double *out) { (void)m; out[0]=((Instance*)i)->dt; }
 static void react_jac(void *i, void *m, double *out) { (void)i; out[0]=((Model*)m)->c; }
-static char *r_names[]={"r"}, *c_names[]={"c"};
+static const char *const r_names[]={"r"}, *const c_names[]={"c"};
 static OsdiParamOpvar params[]={ {.name=r_names,.flags=PARA_KIND_INST|PARA_TY_REAL}, {.name=c_names,.flags=PARA_TY_REAL} };
 static OsdiJacobianEntry entries[]={ {{0,0},0,JACOBIAN_ENTRY_RESIST|JACOBIAN_ENTRY_REACT} };
 #define OFF(member) offsetof(Instance,member)

@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import threading
 
 import numpy as np
@@ -18,6 +19,17 @@ from test_embedder_runtime import CALLBACK, Context, Error
 
 ROOT = Path(__file__).parent
 TAG = b"osdi-0.5-c8f7a30143e8ac28cc68819879ba1f8b2f12e535"
+
+
+def test_current_fixture_header_is_generated():
+    subprocess.run(
+        [
+            sys.executable,
+            str(ROOT.parent / "scripts/generate_fixture_header.py"),
+            "--check",
+        ],
+        check=True,
+    )
 
 
 def current_loader(n):
