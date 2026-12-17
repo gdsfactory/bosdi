@@ -45,7 +45,7 @@ def c_type(rust):
 
 
 def declaration(path, rust, c):
-    source = (ROOT / path).read_text()
+    source = (ROOT / path).read_text(encoding="utf-8")
     match = re.search(
         rf"#\[repr\(C\)\]\s*(?:#\[derive\([^]]+\)\]\s*)?(?:pub(?:\(super\))?\s+)?"
         rf"(struct|union) {rust} \{{([^}}]+)\}}",
@@ -76,7 +76,7 @@ def generate():
         "#include <stdbool.h>\n#include <stddef.h>\n#include <stdint.h>\n\n"
     ]
     # Named metadata bits are taken directly from the runtime's public source.
-    source = (ROOT / "src/abi.rs").read_text()
+    source = (ROOT / "src/abi.rs").read_text(encoding="utf-8")
     for name, value in re.findall(
         r"pub\(super\) const ((?:MODULEFLAG|JACOBIAN_ENTRY)_\w+): u32 = (\d+);",
         source,
@@ -135,12 +135,12 @@ def main():
     args = parser.parse_args()
     content = generate()
     if args.check:
-        if OUTPUT.read_text() != content:
+        if OUTPUT.read_text(encoding="utf-8") != content:
             parser.error(
                 "fixture header is stale; run scripts/generate_fixture_header.py"
             )
     else:
-        OUTPUT.write_text(content)
+        OUTPUT.write_text(content, encoding="utf-8")
 
 
 if __name__ == "__main__":
