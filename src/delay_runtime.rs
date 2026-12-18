@@ -74,7 +74,7 @@ pub struct BosdiDelayMetadata {
 /// Enabled registry-v1 feature bits (CG3). Bit 32 is reserved, not advertised.
 #[no_mangle]
 pub extern "C" fn bosdi_runtime_capabilities() -> u64 {
-    1 | 2 | 4 | 8 | 16 | 64 | 128
+    1 | 2 | 4 | 8 | 16 | 64 | 128 | parameter_runtime::BOSDI_CAP_REAL_PARAMETER_ARRAYS
 }
 
 /// Query count with NULL/0, then copy exactly count metadata records.
@@ -252,6 +252,23 @@ pub unsafe extern "C" fn bosdi_setup_batch_delays_checked(
     callback: LogCallback,
     user: *mut c_void,
 ) -> i32 {
+    setup_batch_delays_checked_elements(model, count, num_params, params, voltages, voltages_len, context, out, error, callback, user, false)
+}
+
+pub(super) unsafe fn setup_batch_delays_checked_elements(
+    model: u32,
+    count: usize,
+    num_params: usize,
+    params: *const f64,
+    voltages: *const f64,
+    voltages_len: usize,
+    context: *const BosdiEvalContext,
+    out: *mut u64,
+    error: *mut BosdiCallError,
+    callback: LogCallback,
+    user: *mut c_void,
+    elements: bool,
+) -> i32 {
     let bad = |status| BosdiCallError {
         status,
         ..Default::default()
@@ -287,8 +304,8 @@ pub unsafe extern "C" fn bosdi_setup_batch_delays_checked(
         }
     }
     let mut id = 0;
-    let status = checked_runtime::bosdi_setup_batch_checked(
-        model, count, num_params, params, &mut id, error, callback, user,
+    let status = checked_runtime::setup_batch_checked_elements(
+        model, count, num_params, params, &mut id, error, callback, user, elements,
     );
     if status != 0 {
         return status;

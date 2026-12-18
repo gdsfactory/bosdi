@@ -348,6 +348,7 @@ pub unsafe extern "C" fn bosdi_temporal_create_v2(
         || count > isize::MAX as usize / std::mem::size_of::<u64>()
         || entities.is_null()
         || entities as usize % std::mem::align_of::<u64>() != 0
+        || m.param_lens.iter().any(|&n| n != 0)
         || num_params != m.param_flags.len()
         || count
             .checked_mul(num_params)
@@ -393,6 +394,7 @@ pub unsafe extern "C" fn bosdi_temporal_create_v2(
                 &mut lane.model,
                 &mut lane.instance,
                 Some(bosdi_temporal_entity_seed_v2(run_seed, entities[i])),
+                false,
             );
         })
     };

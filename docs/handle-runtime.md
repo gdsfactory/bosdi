@@ -218,7 +218,8 @@ independent audit.
 ## Checked compatible groups: delay observation and lane replacement
 
 The CG2 capability query `bosdi_runtime_capabilities()` returned **31**; the explicit-context extension raises the CG3
-mask to **95**. The [current OSDI adapter](current-osdi.md) adds bit 128 and raises the current mask to **223**.
+mask to **95**. The [current OSDI adapter](current-osdi.md) adds bit 128 (mask **223**). The
+[real parameter-array transport](parameter-arrays.md) adds bit 256, giving the current mask **479**.
 `bosdi_runtime_abi_version()` remains **1**. The capability registry preserves all CG1 assignments (first checked-groups
 candidate, mask 7); CG2 is the integration-review follow-up, mask 31, both dated 2026-11-24.
 
@@ -233,13 +234,15 @@ candidate, mask 7); CG2 is the integration-review follow-up, mask 31, both dated
 
 The original CG2 enabled rows 1 through 16. CG3 adds `BOSDI_CAP_EXPLICIT_CONTEXT` (64), governing
 `bosdi_runtime_context_options()`. CG4 adds `BOSDI_CAP_CURRENT_OSDI_STATIC` (128), governing the explicit current loader
-and coordinate/Jacobian-flag metadata queries. The combined current mask is 223. Assigned/reserved bits must never be
-reused for another feature. **Unknown bits confer no guarantees; gate every feature on both its bit and its required
-symbols.** The unregistered local candidate `98626261` used bit 1 for `BOSDI_CHECKED_BOUND_RETAINED`. That name/contract
-is retired: it is not this registry's bit 1. Retained-storage support, if ever shipped, is permanently reassigned to bit
-32 and must use new symbols. Bit 32 is not advertised here, and every checked evaluation continues to restore snapshots.
-Hosts using the old literal bit value must audit their capability checks; ABI version 1 alone cannot distinguish that
-historical local contract from this registry.
+and coordinate/Jacobian-flag metadata queries. The real parameter-array transport adds `BOSDI_CAP_REAL_PARAMETER_ARRAYS`
+(256), governing `bosdi_model_parameter`, `bosdi_setup_batch_parameters_checked`,
+`bosdi_setup_batch_parameters_delays_checked`, and `bosdi_stage_lanes_parameters_checked`. The combined current mask is
+479\. Assigned/reserved bits must never be reused for another feature. **Unknown bits confer no guarantees; gate every
+feature on both its bit and its required symbols.** The unregistered local candidate `98626261` used bit 1 for
+`BOSDI_CHECKED_BOUND_RETAINED`. That name/contract is retired: it is not this registry's bit 1. Retained-storage
+support, if ever shipped, is permanently reassigned to bit 32 and must use new symbols. Bit 32 is not advertised here,
+and every checked evaluation continues to restore snapshots. Hosts using the old literal bit value must audit their
+capability checks; ABI version 1 alone cannot distinguish that historical local contract from this registry.
 
 All v1 signatures and snapshot, context, residual-only and error semantics remain available. New functions are also
 retained in the Python extension's `runtime_addresses()` table, including on platforms with hidden dynamic symbols.
@@ -383,4 +386,5 @@ for host validation. This permits zero-X preparation of reciprocal-delay laws wi
 inventing another preparation point. The host must validate the subsequent complete physical pass before publication.
 No-delay, residual-only or no-duration-output use rejects. Staged updates reject this option and keep complete
 finite-output validation; hosts supply gathered hidden coordinates to stage. ABI version remains 1; CG3 raised its mask
-to 95. CG4 subsequently raises the mask to 223. Bit 32 remains reserved and unadvertised.
+to 95. CG4 subsequently raises the mask to 223; the real parameter-array transport raises it to 479. Bit 32 remains
+reserved and unadvertised.

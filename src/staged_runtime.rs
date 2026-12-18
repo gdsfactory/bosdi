@@ -46,6 +46,7 @@ unsafe fn prepare(
     callback: LogCallback,
     user: *mut c_void,
     allow_defaults: bool,
+    elements: bool,
 ) -> Result<Prepared, BosdiCallError> {
     let bad = |status| BosdiCallError {
         status,
@@ -55,7 +56,8 @@ unsafe fn prepare(
         || count > h.num_devices
         || lanes.is_null()
         || context.is_null()
-        || num_params != m.param_flags.len()
+        || num_params != parameter_runtime::width(m)
+        || (!elements && m.param_lens.iter().any(|&n| n != 0))
         || count.checked_mul(num_params).is_none()
         || count.checked_mul(m.num_all_nodes) != Some(voltages_len)
         || voltages.is_null()
@@ -131,11 +133,13 @@ unsafe fn prepare(
                 let row = task * chunk + offset;
                 let lane = lanes[row];
                 let result = checked_runtime::scoped(Some(context), lane, callback, user, || {
-                    setup_device(
+                    setup_device_seeded(
                         m,
                         &params[row * num_params..(row + 1) * num_params],
                         model,
                         instance,
+                        None,
+                        elements,
                     );
                     if checked_runtime::failed() {
                         return;
@@ -283,6 +287,24 @@ pub unsafe extern "C" fn bosdi_stage_lanes_checked(
     callback: LogCallback,
     user: *mut c_void,
 ) -> i32 {
+    stage_lanes_checked_elements(handle, count, lanes, num_params, params, voltages, voltages_len, context, out_stage, error, callback, user, false)
+}
+
+pub(super) unsafe fn stage_lanes_checked_elements(
+    handle: u64,
+    count: usize,
+    lanes: *const usize,
+    num_params: usize,
+    params: *const f64,
+    voltages: *const f64,
+    voltages_len: usize,
+    context: *const BosdiEvalContext,
+    out_stage: *mut u64,
+    error: *mut BosdiCallError,
+    callback: LogCallback,
+    user: *mut c_void,
+    elements: bool,
+) -> i32 {
     if out_stage.is_null() {
         return finish(checked_runtime::diagnostic(-2, b"null stage output"), error);
     }
@@ -309,6 +331,7 @@ pub unsafe extern "C" fn bosdi_stage_lanes_checked(
         callback,
         user,
         true,
+        elements,
     ) {
         Ok(p) => p,
         Err(e) => return finish(e, error),
@@ -424,6 +447,7 @@ pub(super) unsafe fn update(
         callback,
         user,
         allow_defaults,
+        false,
     ) {
         Ok(p) => p,
         Err(e) => return finish(e, error),
