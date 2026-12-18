@@ -13,9 +13,12 @@ use std::sync::RwLock;
 // The default 128/32 dispatch policy is measured on checked optical waveguides,
 // resistors and PSP103. Per-handle overrides remain available. Environment
 // defaults are read once and never mutated. See docs/handle-runtime.md.
+mod abi;
+mod metadata;
 mod checked_runtime;
 mod delay_runtime;
 mod staged_runtime;
+mod temporal_runtime;
 #[cfg(test)]
 static RUNTIME_TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 mod handle_runtime;
@@ -74,10 +77,6 @@ struct AbiLayout {
     desc_fn_eval:              usize,
     desc_fn_given_flag_model:  usize,
     desc_fn_given_flag_inst:   usize,
-    // OsdiSimInfo shape (for layout-driven construction in future versions)
-    sim_info_prev_solve_off:   usize,
-    sim_info_flags_off:        usize,
-    sim_info_total_size:       usize,
     // Simulation flags
     flag_calc_resist_residual:  u32,
     flag_calc_react_residual:   u32,
@@ -95,44 +94,39 @@ impl AbiLayout {
         }
     }
 
-    // The mb-experimental OSDI 0.5 header preserves every descriptor field
-    // used by this evaluator, OsdiSimInfo, parameter/Jacobian entries, flags,
-    // and callback signatures from 0.4. Its appended delay metadata does not
-    // change this prefix. Keep the versions explicit so future ABI changes
-    // cannot silently alter the 0.4 path.
+    // Only the descriptor prefix is common. Adapter selection and exported
+    // stride validation are mandatory before consuming it. The extended
+    // SimInfo/InitInfo allocations also safely serve prefix-only legacy calls.
     fn v05() -> Self {
         Self::v04()
     }
 
     fn v04() -> Self {
         Self {
-            desc_num_nodes:            8,
-            desc_num_terminals:        12,
-            desc_num_params:           76,
-            desc_node_mapping_off:     96,
-            desc_num_states:           104,
-            desc_instance_size:        116,
-            desc_model_size:           120,
-            desc_fn_load_resid:        168,
-            desc_fn_load_resid_react:  176,
-            desc_num_resist_jac:       256,
-            desc_num_react_jac:        260,
-            desc_fn_write_jac_resist:  264,
-            desc_fn_write_jac_react:   272,
-            desc_num_collapsible:      40,
-            desc_collapsible:          48,
-            desc_num_jac_entries:      24,
-            desc_jac_entries:          32,
-            desc_param_opvar:          88,
-            desc_fn_access:            128,
-            desc_fn_setup_model:       136,
-            desc_fn_setup_instance:    144,
-            desc_fn_eval:              152,
-            desc_fn_given_flag_model:  240,
-            desc_fn_given_flag_inst:   248,
-            sim_info_prev_solve_off:   40,
-            sim_info_flags_off:        64,
-            sim_info_total_size:       72,
+            desc_num_nodes:            std::mem::offset_of!(abi::Descriptor, num_nodes),
+            desc_num_terminals:        std::mem::offset_of!(abi::Descriptor, num_terminals),
+            desc_num_params:           std::mem::offset_of!(abi::Descriptor, num_params),
+            desc_node_mapping_off:     std::mem::offset_of!(abi::Descriptor, node_mapping_offset),
+            desc_num_states:           std::mem::offset_of!(abi::Descriptor, num_states),
+            desc_instance_size:        std::mem::offset_of!(abi::Descriptor, instance_size),
+            desc_model_size:           std::mem::offset_of!(abi::Descriptor, model_size),
+            desc_fn_load_resid:        std::mem::offset_of!(abi::Descriptor, load_residual_resist),
+            desc_fn_load_resid_react:  std::mem::offset_of!(abi::Descriptor, load_residual_react),
+            desc_num_resist_jac:       std::mem::offset_of!(abi::Descriptor, num_resistive_jacobian_entries),
+            desc_num_react_jac:        std::mem::offset_of!(abi::Descriptor, num_reactive_jacobian_entries),
+            desc_fn_write_jac_resist:  std::mem::offset_of!(abi::Descriptor, write_jacobian_array_resist),
+            desc_fn_write_jac_react:   std::mem::offset_of!(abi::Descriptor, write_jacobian_array_react),
+            desc_num_collapsible:      std::mem::offset_of!(abi::Descriptor, num_collapsible),
+            desc_collapsible:          std::mem::offset_of!(abi::Descriptor, collapsible),
+            desc_num_jac_entries:      std::mem::offset_of!(abi::Descriptor, num_jacobian_entries),
+            desc_jac_entries:          std::mem::offset_of!(abi::Descriptor, jacobian_entries),
+            desc_param_opvar:          std::mem::offset_of!(abi::Descriptor, param_opvar),
+            desc_fn_access:            std::mem::offset_of!(abi::Descriptor, access),
+            desc_fn_setup_model:       std::mem::offset_of!(abi::Descriptor, setup_model),
+            desc_fn_setup_instance:    std::mem::offset_of!(abi::Descriptor, setup_instance),
+            desc_fn_eval:              std::mem::offset_of!(abi::Descriptor, eval),
+            desc_fn_given_flag_model:  std::mem::offset_of!(abi::Descriptor, given_flag_model),
+            desc_fn_given_flag_inst:   std::mem::offset_of!(abi::Descriptor, given_flag_instance),
             flag_calc_resist_residual:  1,
             flag_calc_react_residual:   2,
             flag_calc_resist_jacobian:  4,
@@ -157,15 +151,8 @@ struct OsdiSimParas {
 unsafe impl Send for OsdiSimParas {}
 
 
-/// OsdiSimInfo layout (confirmed by disassembly of eval_0):
-///   offset  0: paras     (32 bytes)
-///   offset 32: abstime   (f64)
-///   offset 40: prev_solve (*mut f64)   ← eval reads voltages from here
-///   offset 48: prev_state
-///   offset 56: next_state
-///   offset 64: flags     (u32)        ← eval checks CALC_RESIST_RESIDUAL here
-///
-/// Shared by osdi_0_4.h and the experimental osdi_0_5.h.
+/// Current producer context; legacy adapters consume the unchanged prefix.
+/// dt is explicit through temporal ABI 2 and zero for ABI-1 static callers.
 #[repr(C)]
 struct OsdiSimInfo {
     paras:      OsdiSimParas,
@@ -174,7 +161,7 @@ struct OsdiSimInfo {
     prev_state: *mut f64,
     next_state: *mut f64,
     flags:      u32,
-    _pad:       u32,
+    dt:         f64,
 }
 
 #[repr(C)]
@@ -182,26 +169,24 @@ struct OsdiInitInfo {
     flags:      u32,
     num_errors: u32,
     errors:     *mut (),
+    entity_seed: u32,
 }
 impl Default for OsdiInitInfo {
     fn default() -> Self {
-        Self { flags: 0, num_errors: 0, errors: std::ptr::null_mut() }
+        Self { flags: 0, num_errors: 0, errors: std::ptr::null_mut(), entity_seed: 0 }
     }
 }
 
-/// OsdiParamOpvar — 40 bytes on 64-bit (from osdi_0_4.h).
-/// Only the `flags` field is needed at runtime; the rest are metadata strings.
+/// Parameter metadata layout is checked against the C target compiler.
 #[repr(C)]
 struct OsdiParamOpvar {
-    name:        *const *const c_char,  // +0   ptr
-    num_alias:   u32,                   // +8
-    _pad:        u32,                   // +12  alignment padding
-    description: *const c_char,         // +16  ptr
-    units:       *const c_char,         // +24  ptr
-    pub flags:   u32,                   // +32
-    pub len:     u32,                   // +36
+    name: *const *const c_char,
+    num_alias: u32,
+    description: *const c_char,
+    units: *const c_char,
+    pub flags: u32,
+    pub len: u32,
 }
-// Safety assertion checked in load_osdi_library via debug_assert.
 
 // ─────────────────────────────────────────────────────────────────────────────
 // OSDI simulator callbacks
@@ -212,6 +197,14 @@ struct OsdiParamOpvar {
 /// Message allocation ownership remains with the provider, as in the legacy ABI.
 unsafe extern "C" fn noop_osdi_log(_handle: *mut c_void, msg: *const c_char, level: u32) {
     checked_runtime::log(msg, level);
+}
+
+unsafe extern "C" { fn free(ptr: *mut c_void); }
+unsafe extern "C" fn current_osdi_log(handle: *mut c_void, msg: *const c_char, level: u32) {
+    noop_osdi_log(handle, msg, level);
+    // LOG_FMT_ERR identifies a borrowed literal; all other current messages
+    // transfer provider malloc ownership to the host after synchronous delivery.
+    if level & 16 == 0 { free(msg as *mut c_void); }
 }
 
 // OSDI 0.4 parameter flags (from osdi_0_4.h)
@@ -250,7 +243,7 @@ type SetupInstanceFn = unsafe extern "C" fn(
 
 /// Called each Newton step to compute residuals.
 /// Returns EVAL_RET_FLAG_* bits (0 = ok).
-/// Both supported versions use the same OsdiSimInfo layout.
+/// Legacy callbacks consume only their context prefix.
 type EvalFn = unsafe extern "C" fn(
     handle:   *mut c_void,
     inst:     *mut c_void,
@@ -280,45 +273,11 @@ type GivenFlagModelFn = unsafe extern "C" fn(model: *mut c_void, id: u32) -> u32
 type GivenFlagInstFn = unsafe extern "C" fn(inst: *mut c_void, id: u32) -> u32;
 
 // ─────────────────────────────────────────────────────────────────────────────
-// 4. OsdiDescriptor field layout  (derived from osdi_0_4.h, 64-bit ABI)
+// 4. Descriptor prefix access
 // ─────────────────────────────────────────────────────────────────────────────
 //
-// struct OsdiDescriptor layout (abbreviated):
-//   +  0  name             (ptr 8)
-//   +  8  num_nodes        (u32)
-//   + 12  num_terminals    (u32)
-//   + 16  nodes            (ptr 8)
-//   + 24  num_jacobian_entries (u32) + [4 pad]
-//   + 32  jacobian_entries (ptr 8)
-//   + 40  num_collapsible  (u32) + [4 pad]
-//   + 48  collapsible      (ptr 8)
-//   + 56  collapsed_offset (u32) + [4 pad]
-//   + 64  noise_sources    (ptr 8)
-//   + 72  num_noise_src    (u32)
-//   + 76  num_params       (u32)   ← total user params (model + instance)
-//   + 80  num_instance_params (u32)
-//   + 84  num_opvars       (u32)
-//   + 88  param_opvar      (ptr 8)
-//   + 96  node_mapping_offset       (u32)  ← byte offset of node indices in inst
-//   +100  jacobian_ptr_resist_offset (u32)
-//   +104  num_states       (u32)
-//   +108  state_idx_off    (u32)
-//   +112  bound_step_offset (u32)
-//   +116  instance_size    (u32)
-//   +120  model_size       (u32)
-//   +124  [4 pad]
-//   +128  access           (fn ptr — NULL in compiled binary, look up by name)
-//   +136  setup_model      (fn ptr — NULL in compiled binary, look up by name)
-//   +144  setup_instance   (fn ptr — NULL in compiled binary, look up by name)
-//   +152  eval             (fn ptr — NULL in compiled binary, look up by name)
-//   +160  load_noise       (fn ptr)
-//   +168  load_residual_resist (fn ptr)  ← present in descriptor
-//   ...
-//   +256  num_resistive_jacobian_entries (u32)
-//   +260  num_reactive_jacobian_entries  (u32)
-//   +264  write_jacobian_array_resist    (fn ptr)  ← present in descriptor
-//
-// Byte offsets for OSDI 0.4 are stored in AbiLayout::v04().
+// Prefix offsets come from repr(C) compatibility records in abi.rs. Target
+// layout tests compile the C declarations independently; no host-size constants.
 
 unsafe fn read_u32(base: *const u8, offset: usize) -> u32 {
     (base.add(offset) as *const u32).read_unaligned()
@@ -335,6 +294,10 @@ unsafe fn read_fn<T: Copy>(base: *const u8, offset: usize) -> Option<T> {
 // ─────────────────────────────────────────────────────────────────────────────
 
 struct LoadedOsdi {
+    temporal: Option<temporal_runtime::Metadata>,
+    jacobian_flags: Vec<u32>,
+    coordinates: Vec<metadata::Coordinate>,
+    current_abi: bool,
     delays: Vec<delay_runtime::Delay>,
     delay_error: Option<String>,
     _simparam_names:          Vec<CString>,
@@ -490,6 +453,35 @@ pub extern "C" fn load_osdi_library_with_simparams(
     path_ptr: *const c_char, version: u32, temperature: f64, analysis: u32,
     names: *const *const c_char, values: *const f64, count: usize,
 ) -> ModelMetadata {
+    load_selected(path_ptr, version, temperature, analysis, names, values, count, if version == 4 { abi::Adapter::Legacy04 } else { abi::Adapter::Legacy05 }, 0)
+}
+
+/// The caller checks approved manifest/artifact hashes before asserting this tag.
+/// The tag selects an adapter; size is a necessary check, never an identity proof.
+#[no_mangle]
+pub extern "C" fn bosdi_load_osdi_current(
+    path_ptr: *const c_char, abi_tag: *const c_char, descriptor_index: usize,
+    temperature: f64, analysis: u32, names: *const *const c_char,
+    values: *const f64, count: usize,
+) -> ModelMetadata {
+    if abi_tag.is_null() || unsafe { CStr::from_ptr(abi_tag) }.to_bytes() != abi::CURRENT_TAG.as_bytes() {
+        set_last_error("OSDI: unsupported artifact ABI tag".into());
+        return fail();
+    }
+    load_selected(path_ptr, 5, temperature, analysis, names, values, count, abi::Adapter::Current, descriptor_index)
+}
+
+fn load_selected(
+    path_ptr: *const c_char, version: u32, temperature: f64, analysis: u32,
+    names: *const *const c_char, values: *const f64, count: usize,
+    adapter: abi::Adapter, descriptor_index: usize,
+) -> ModelMetadata {
+    let current = matches!(adapter, abi::Adapter::Current | abi::Adapter::CurrentTemporal);
+    let temporal = adapter == abi::Adapter::CurrentTemporal;
+    if path_ptr.is_null() {
+        set_last_error("OSDI: missing library path".into());
+        return fail();
+    }
     if count > 0 && (names.is_null() || values.is_null()) {
         set_last_error("OSDI: missing simulator parameter arrays".into());
         return fail();
@@ -570,6 +562,20 @@ pub extern "C" fn load_osdi_library_with_simparams(
         return fail();
     }
 
+    // Validate the exported stride before touching even descriptor zero.
+    let stride_ptr = sym!(lib, b"OSDI_DESCRIPTOR_SIZE", *const u32);
+    let stride = unsafe { *stride_ptr } as usize;
+    if !adapter.accepts(stride) {
+        set_last_error(format!("OSDI: incompatible descriptor size {stride} for selected adapter (current={current})"));
+        return fail();
+    }
+    let descriptors_ptr = sym!(lib, b"OSDI_NUM_DESCRIPTORS", *const u32);
+    let descriptors = unsafe { *descriptors_ptr } as usize;
+    if descriptor_index >= descriptors || descriptors.checked_mul(stride).is_none_or(|n| n > isize::MAX as usize) {
+        set_last_error("OSDI: descriptor index out of range".into());
+        return fail();
+    }
+
     // ── read descriptor metadata ──────────────────────────────────────────────
     let desc: *const u8 = {
         let desc_sym: Symbol<*const u8> =
@@ -577,9 +583,10 @@ pub extern "C" fn load_osdi_library_with_simparams(
                 Ok(s)  => s,
                 Err(e) => { set_last_error(format!("OSDI missing descriptor symbol: {e}")); return fail(); }
             };
-        unsafe { *desc_sym }
+        *desc_sym
     };
 
+    let desc = unsafe { desc.add(descriptor_index * stride) };
     let num_nodes      = unsafe { read_u32(desc, layout.desc_num_nodes) };
     let num_terminals  = unsafe { read_u32(desc, layout.desc_num_terminals) };
     let num_params     = unsafe { read_u32(desc, layout.desc_num_params) };
@@ -591,6 +598,38 @@ pub extern "C" fn load_osdi_library_with_simparams(
     let (delays, delay_error) = if ver == OsdiVersion::V05 {
         unsafe { delay_runtime::read_metadata(desc, num_nodes, num_terminals, instance_size) }
     } else { (Vec::new(), None) };
+
+    let d = desc.cast::<abi::Descriptor>();
+    let span = |off: u32, n: usize, width: usize| (off as usize) <= instance_size
+        && n <= (instance_size - off as usize) / width;
+    if num_nodes == 0 || num_terminals > num_nodes || instance_size == 0
+        || !span(node_map_off as u32, num_nodes as usize, 4)
+        || node_map_off % std::mem::align_of::<u32>() != 0
+        || (num_params > 0 && unsafe { (*d).param_opvar.is_null() })
+        || (unsafe { (*d).num_jacobian_entries } > 0 && unsafe { (*d).jacobian_entries.is_null() })
+        || (unsafe { (*d).num_collapsible } > 0 && (unsafe { (*d).collapsible.is_null() }
+            || !span(unsafe { (*d).collapsed_offset }, unsafe { (*d).num_collapsible } as usize, 1))) {
+        set_last_error("OSDI: invalid descriptor storage ranges".into()); return fail();
+    }
+    if current && (num_states != 0 || unsafe { (*d).module_flags } & !(if temporal { abi::MODULE_FLAGS } else { abi::MODULEFLAG_ABSTIME | abi::MODULEFLAG_COMPACT }) != 0
+        || (!temporal && unsafe { (*d).bound_step_offset } != u32::MAX)
+        || (!temporal && unsafe { (*d).transition_count } != 0)
+        || (!temporal && unsafe { (*d).discontinuity_offset } != u32::MAX)) {
+        set_last_error("OSDI: unsupported hidden state, events, transitions, discontinuity or model step request".into());
+        return fail();
+    }
+    let temporal = if temporal {
+        match unsafe { temporal_runtime::Metadata::read(&*d) } {
+            Ok(v) => Some(v),
+            Err(e) => { set_last_error(format!("OSDI: {e}")); return fail(); }
+        }
+    } else { None };
+    let coordinates = if current {
+        match unsafe { metadata::read(&lib, &*d) } {
+            Ok(v) => v,
+            Err(e) => { set_last_error(format!("OSDI: {e}")); return fail(); }
+        }
+    } else { Vec::new() };
 
     let num_resist_jac = unsafe { read_u32(desc, layout.desc_num_resist_jac) };
     let num_react_jac  = unsafe { read_u32(desc, layout.desc_num_react_jac) };
@@ -611,21 +650,18 @@ pub extern "C" fn load_osdi_library_with_simparams(
     let write_jacobian_react: Option<WriteJacobianFn> =
         unsafe { read_fn(desc, layout.desc_fn_write_jac_react) };
 
-    // ── param_opvar: cache flags for each parameter ───────────────────────────
-    // Each OsdiParamOpvar entry is 40 bytes; flags is at byte +32 within each entry.
-    debug_assert_eq!(std::mem::size_of::<OsdiParamOpvar>(), 40,
-                     "OsdiParamOpvar size mismatch — check repr(C) layout");
+    // ── param_opvar: cache flags using the target C record layout ─────────────
     let param_opvar_ptr = unsafe {
         let ptr_val = (desc.add(layout.desc_param_opvar) as *const usize).read_unaligned();
         ptr_val as *const u8
     };
     let param_flags: Vec<u32> = (0..num_params as usize).map(|i| {
-        unsafe { read_u32(param_opvar_ptr.add(i * 40), 32) }
+        unsafe { read_u32(param_opvar_ptr.add(i * std::mem::size_of::<OsdiParamOpvar>()), std::mem::offset_of!(OsdiParamOpvar, flags)) }
     }).collect();
     // Also cache the canonical (alias 0) parameter name for each OSDI param.
     // OsdiParamOpvar.name is a char** at offset +0; name[0] is the canonical name.
     let param_names: Vec<String> = (0..num_params as usize).map(|i| unsafe {
-        let name_pp = (param_opvar_ptr.add(i * 40) as *const *const *const c_char).read_unaligned();
+        let name_pp = (param_opvar_ptr.add(i * std::mem::size_of::<OsdiParamOpvar>()) as *const *const *const c_char).read_unaligned();
         if name_pp.is_null() { return String::new(); }
         let name_p = *name_pp;
         if name_p.is_null() { return String::new(); }
@@ -633,13 +669,12 @@ pub extern "C" fn load_osdi_library_with_simparams(
     }).collect();
 
     // ── jacobian entry pairs: route write_jacobian output to terminal pairs ───
-    // OsdiJacobianEntry: {node_1: u32, node_2: u32, react: u32} = 12 bytes.
-    // react=0 → resistive entry; react=1 → reactive entry.
     let num_jac_entries = unsafe { read_u32(desc, layout.desc_num_jac_entries) };
     let jac_entries_ptr = unsafe {
         let ptr_val = (desc.add(layout.desc_jac_entries) as *const usize).read_unaligned();
         ptr_val as *const u8
     };
+    let mut jacobian_flags = Vec::new();
     let mut resist_jac_pairs: Vec<(u32, u32)> = Vec::new();
     let mut react_jac_pairs:  Vec<(u32, u32)> = Vec::new();
     // OsdiJacobianEntry (16 bytes), per the OSDI 0.4 header:
@@ -651,25 +686,27 @@ pub extern "C" fn load_osdi_library_with_simparams(
     // only by the variable (non-_CONST) bits — those counts match the
     // descriptor's num_resistive_jacobian_entries / num_reactive_jacobian_entries.
     // Entries can be dual-flagged (both RESIST and REACT set).
-    const RESIST_MASK: u32 = 4;  // JACOBIAN_ENTRY_RESIST
-    const REACT_MASK:  u32 = 8;  // JACOBIAN_ENTRY_REACT
     for i in 0..num_jac_entries as usize {
         let node_1 = unsafe { read_u32(jac_entries_ptr.add(i * 16), 0) };
         let node_2 = unsafe { read_u32(jac_entries_ptr.add(i * 16), 4) };
         let flags  = unsafe { read_u32(jac_entries_ptr.add(i * 16), 12) };
-        if flags & RESIST_MASK != 0 {
+        if node_1 >= num_nodes || node_2 >= num_nodes || flags & !abi::JACOBIAN_FLAGS != 0 {
+            set_last_error("OSDI: invalid Jacobian entry".into()); return fail();
+        }
+        jacobian_flags.push(flags);
+        if flags & abi::JACOBIAN_ENTRY_RESIST != 0 {
             resist_jac_pairs.push((node_1, node_2));
         }
-        if flags & REACT_MASK != 0 {
+        if flags & abi::JACOBIAN_ENTRY_REACT != 0 {
             react_jac_pairs.push((node_1, node_2));
         }
     }
-    // Sanity-check against the descriptor's counts. A mismatch means either the
-    // flag layout changed or num_resist_jac/num_react_jac were miscounted.
-    debug_assert_eq!(resist_jac_pairs.len(), num_resist_jac as usize,
-        "resist_jac_pairs length disagrees with descriptor num_resist_jac");
-    debug_assert_eq!(react_jac_pairs.len(),  num_react_jac as usize,
-        "react_jac_pairs length disagrees with descriptor num_react_jac");
+    // Current producer counts must be exact. The deliberately selected legacy
+    // adapter preserves its historical raw-array projection: shipped legacy
+    // artifacts may count additional writer slots without structural flags.
+    if current && (resist_jac_pairs.len() != num_resist_jac as usize || react_jac_pairs.len() != num_react_jac as usize) {
+        set_last_error("OSDI: Jacobian entry counts disagree".into()); return fail();
+    }
 
     // ── collapsible node pairs ────────────────────────────────────────────────
     // OsdiCollapsibleNode: {node_1: u32, node_2: u32} = 8 bytes.
@@ -690,6 +727,14 @@ pub extern "C" fn load_osdi_library_with_simparams(
     } else {
         Vec::new()
     };
+
+    if collapsible_pairs.iter().any(|&(a, b)|
+        (a != u32::MAX && a >= num_nodes) || (b != u32::MAX && b >= num_nodes)) {
+        set_last_error("OSDI: invalid collapsible node reference".into()); return fail();
+    }
+    if current {
+        if let Some(message) = &delay_error { set_last_error(format!("OSDI: {message}")); return fail(); }
+    }
 
     // Retain raw node slots: collapse depends on instance parameters, while
     // JAX batch shapes must remain identical for every instance of a module.
@@ -736,14 +781,17 @@ pub extern "C" fn load_osdi_library_with_simparams(
     // OpenVAF fork exports these as `fname_0`.
     let setup_model: SetupModelFn = match unsafe { read_fn(desc, layout.desc_fn_setup_model) } {
         Some(f) => f,
+        None if current => { set_last_error("OSDI: missing current descriptor setup_model callback".into()); return fail(); }
         None    => sym!(lib, b"setup_model_0", SetupModelFn),
     };
     let setup_instance: SetupInstanceFn = match unsafe { read_fn(desc, layout.desc_fn_setup_instance) } {
         Some(f) => f,
+        None if current => { set_last_error("OSDI: missing current descriptor setup_instance callback".into()); return fail(); }
         None    => sym!(lib, b"setup_instance_0", SetupInstanceFn),
     };
     let eval: EvalFn = match unsafe { read_fn(desc, layout.desc_fn_eval) } {
         Some(f) => f,
+        None if current => { set_last_error("OSDI: missing current descriptor eval callback".into()); return fail(); }
         None    => sym!(lib, b"eval_0", EvalFn),
     };
 
@@ -757,7 +805,7 @@ pub extern "C" fn load_osdi_library_with_simparams(
             // *sym is the BSS address cast as *mut c_void; reinterpret as *mut fn ptr.
             let slot = *sym as *mut unsafe extern "C" fn(*mut c_void, *const c_char, u32);
             if !slot.is_null() {
-                *slot = noop_osdi_log;
+                *slot = if current { current_osdi_log } else { noop_osdi_log };
             }
         }
     }
@@ -777,6 +825,10 @@ pub extern "C" fn load_osdi_library_with_simparams(
     };
 
     OSDI_REGISTRY.write().unwrap().insert(model_id, LoadedOsdi {
+        temporal,
+        coordinates,
+        jacobian_flags,
+        current_abi: current,
         delays,
         delay_error,
         _simparam_names: simparam_names,
@@ -793,7 +845,7 @@ pub extern "C" fn load_osdi_library_with_simparams(
         instance_size,
         model_size,
         node_map_off,
-        collapsed_off: unsafe { read_u32(desc, 56) } as usize,
+        collapsed_off: unsafe { read_u32(desc, std::mem::offset_of!(abi::Descriptor, collapsed_offset)) } as usize,
         setup_model,
         setup_instance,
         eval,
@@ -1047,6 +1099,9 @@ thread_local! {
 /// Caller is responsible for sizing: model_data = m.model_size bytes (zeroed),
 /// inst_data = m.instance_size bytes (zeroed).
 fn setup_device(m: &LoadedOsdi, param: &[f64], model_data: &mut [u8], inst_data: &mut [u8]) {
+    setup_device_seeded(m, param, model_data, inst_data, None)
+}
+fn setup_device_seeded(m: &LoadedOsdi, param: &[f64], model_data: &mut [u8], inst_data: &mut [u8], seed: Option<u32>) {
     debug_assert_eq!(model_data.len(), m.model_size);
     debug_assert_eq!(inst_data.len(), m.instance_size);
 
@@ -1112,7 +1167,9 @@ fn setup_device(m: &LoadedOsdi, param: &[f64], model_data: &mut [u8], inst_data:
         (m.setup_model)(std::ptr::null_mut(), model_ptr, &mut sim_paras, &mut init1);
     }
 
-    if checked_runtime::setup_failed(&init1) { return; }
+    let failed = checked_runtime::setup_failed(&init1);
+    if m.current_abi && !init1.errors.is_null() { unsafe { free(init1.errors.cast()); } }
+    if failed { return; }
 
     // Pass 2: instance params (after setup_model, before setup_instance)
     for (i, &val) in param.iter().enumerate() {
@@ -1122,14 +1179,16 @@ fn setup_device(m: &LoadedOsdi, param: &[f64], model_data: &mut [u8], inst_data:
         write_param(i, val, kind, flags & PARA_TY_MASK);
     }
 
-    let mut init2 = OsdiInitInfo::default();
+    let mut init2 = OsdiInitInfo { flags: u32::from(seed.is_some()), entity_seed: seed.unwrap_or(0), ..Default::default() };
     unsafe {
         (m.setup_instance)(
             std::ptr::null_mut(), inst_ptr, model_ptr,
             m.temperature, m.num_terminals, &mut sim_paras, &mut init2,
         );
     }
-    if checked_runtime::setup_failed(&init2) { return; }
+    let failed = checked_runtime::setup_failed(&init2);
+    if m.current_abi && !init2.errors.is_null() { unsafe { free(init2.errors.cast()); } }
+    if failed { return; }
     let active_pairs: Vec<_> = m.collapsible_pairs.iter().enumerate()
         .filter_map(|(i, &pair)| {
             let collapsed = inst_data[m.collapsed_off + i] != 0;
@@ -1167,7 +1226,7 @@ fn evaluation_flags(m: &LoadedOsdi, residual_only: bool) -> u32 {
         flags |= m.layout.flag_calc_react_jacobian;
     }
 
-    flags
+    flags | temporal_runtime::event_flags()
 }
 
 /// Phase 2: given an already-set-up (model_data, inst_data), set voltages,
@@ -1255,7 +1314,7 @@ fn eval_device_from_setup(
         prev_state: prev_state_ptr,
         next_state: next_state_ptr,
         flags,
-        _pad: 0,
+        dt: temporal_runtime::interval(),
     };
     checked_runtime::phase(-6);
     let eval_status = unsafe {
@@ -1453,6 +1512,7 @@ pub extern "C" fn batched_osdi_eval_ffi(
 ) {
     let registry = OSDI_REGISTRY.read().unwrap();
     let m = registry.get(&model_id).expect("Unknown OSDI model ID");
+    if m.temporal.is_some() { set_last_error("OSDI: temporal registration requires ABI 2".into()); return; }
 
     // jac_size always matches Python's allocation: num_pins^2.
     let jac_size = num_pins * num_pins;
@@ -1566,6 +1626,7 @@ pub extern "C" fn batched_osdi_residual_eval_ffi(
 ) {
     let registry = OSDI_REGISTRY.read().unwrap();
     let m = registry.get(&model_id).expect("Unknown OSDI model ID");
+    if m.temporal.is_some() { set_last_error("OSDI: temporal registration requires ABI 2".into()); return; }
 
     let voltages = unsafe { std::slice::from_raw_parts(voltages_ptr, num_devices * num_pins) };
     let params   = unsafe { std::slice::from_raw_parts(params_ptr,   num_devices * num_params) };
@@ -1698,6 +1759,8 @@ pub extern "C" fn osdi_setup_batch_ffi(
             return 0;
         }
     };
+
+    if m.temporal.is_some() { return 0; }
 
     let params = if num_devices * num_params == 0 { &[] } else {
         unsafe { std::slice::from_raw_parts(params_ptr, num_devices * num_params) }

@@ -54,8 +54,8 @@ def provider(request, tmp_path_factory):
 
 
 class Bridge:
-    def __init__(self, provider):
-        self.native = Native()
+    def __init__(self, provider, native=None):
+        self.native = Native() if native is None else native
         self.kind = provider[1]
         self.model = self.native.load(str(provider[0]).encode(), 5, 300, 0)
         assert self.model.success

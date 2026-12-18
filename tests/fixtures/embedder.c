@@ -1,5 +1,9 @@
 /* Synthetic embedder contract fixture based on osdi_0_5.c. */
+#ifdef BOSDI_CURRENT_FIXTURE
+#include "../../include/osdi_current.h"
+#else
 #include "osdi_0_5.h"
+#endif
 #include <stddef.h>
 
 typedef struct { double c; } Model;
@@ -19,6 +23,7 @@ void (*osdi_log)(void *, const char *, uint32_t);
 uint32_t OSDI_VERSION_MAJOR = 0;
 uint32_t OSDI_VERSION_MINOR = 5;
 uint32_t OSDI_NUM_DESCRIPTORS = 1;
+uint32_t OSDI_DESCRIPTOR_SIZE = sizeof(OsdiDescriptor);
 
 static void *access_param(void *i, void *m, uint32_t id, uint32_t flags) {
     (void)flags;
@@ -33,7 +38,7 @@ static void setup_model(void *h, void *m, OsdiSimParas *p, OsdiInitInfo *res) {
 #ifndef ZERO_MODEL
     if (CAP(m) == -1) { res->flags = 1; return; }
     if (CAP(m) == -2) { res->num_errors = 1; return; }
-    if (CAP(m) == -3) { osdi_log(h, "model error", LOG_LVL_ERR); return; }
+    if (CAP(m) == -3) { osdi_log(h, "model error", LOG_LVL_ERR | LOG_FMT_ERR); return; }
     if (CAP(m) == 0) ((Model *)m)->c = 1e-9;
 #endif
 }
@@ -42,7 +47,7 @@ static void setup_instance(void *h, void *i, void *m, double t, uint32_t n,
     (void)h; (void)m; (void)t; (void)n; (void)p; (void)res;
     Instance *inst = i;
     if (inst->r == -1) { res->flags = 1; return; }
-    if (inst->r == -2) { osdi_log(h, "instance error", LOG_LVL_ERR); return; }
+    if (inst->r == -2) { osdi_log(h, "instance error", LOG_LVL_ERR | LOG_FMT_ERR); return; }
     if (inst->r == -6) { res->num_errors = 1; return; }
     if (inst->r == 0) inst->r = 1000;
     inst->collapsed = inst->r == 42;
@@ -94,7 +99,11 @@ static void reactive_jacobian(void *i, void *m, double *dst) {
     double c = CAP(m);
     dst[0] = c; dst[1] = -c; dst[2] = -c; dst[3] = c;
 }
+#ifdef BOSDI_CURRENT_FIXTURE
+static const char *const r_names[] = {"r"}, *const c_names[] = {"c"};
+#else
 static char *r_names[] = {"r"}, *c_names[] = {"c"};
+#endif
 static OsdiParamOpvar params[] = {
     {.name=r_names, .flags=PARA_KIND_INST | PARA_TY_REAL},
     {.name=c_names, .flags=PARA_KIND_MODEL | PARA_TY_REAL},

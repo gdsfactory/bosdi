@@ -1,0 +1,37 @@
+`include "disciplines.vams"
+module temporal_slew(a, b);
+    inout a, b;
+    electrical a, b;
+    parameter real rate=1e3;
+    analog begin
+        I(a) <+ slew(V(a), rate);
+        I(b) <+ slew(V(b), 1e3, -2e3);
+        $bound_step(1e-4 + V(a)*1e-6);
+    end
+endmodule
+module temporal_events(a, b, c, e, d);
+    inout a, b, c, e, d;
+    electrical a, b, c, e, d;
+    real x_any, x_filtered, x_keep, x_final;
+    analog begin
+        x_any=1; x_filtered=1; x_final=1;
+        @(initial_step) x_any=2;
+        @(initial_step("dc", "tran")) x_filtered=3;
+        @(initial_step) x_keep=5;
+        @(final_step("tran")) x_final=7;
+        I(a,d) <+ x_any*V(a,d);
+        I(b,d) <+ x_filtered*V(b,d);
+        I(c,d) <+ x_keep*V(c,d);
+        I(e,d) <+ x_final*V(e,d);
+    end
+endmodule
+module temporal_transition(a, b);
+    inout a, b;
+    electrical a, b;
+    analog begin
+        I(a) <+ transition(V(a), 1e-6, 2e-6, 3e-6, 1e-9);
+        I(b) <+ transition(V(b), 0, 0, 0, 0);
+        if (V(a)>0.5) $discontinuity(2);
+        if (V(b)>0.5) $discontinuity(0);
+    end
+endmodule

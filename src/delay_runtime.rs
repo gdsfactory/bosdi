@@ -29,8 +29,8 @@ pub(super) unsafe fn read_metadata(
     terminals: u32,
     size: usize,
 ) -> (Vec<Delay>, Option<String>) {
-    let count = read_u32(desc, 348) as usize;
-    let ptr = *(desc.add(352) as *const *const Delay);
+    let count = read_u32(desc, std::mem::offset_of!(abi::Descriptor, absdelay_count)) as usize;
+    let ptr = *(desc.add(std::mem::offset_of!(abi::Descriptor, absdelays)) as *const *const Delay);
     if count > nodes as usize / 2 || (count > 0 && ptr.is_null()) {
         return (Vec::new(), Some("invalid OSDI delay table".into()));
     }
@@ -74,7 +74,7 @@ pub struct BosdiDelayMetadata {
 /// Enabled registry-v1 feature bits (CG3). Bit 32 is reserved, not advertised.
 #[no_mangle]
 pub extern "C" fn bosdi_runtime_capabilities() -> u64 {
-    1 | 2 | 4 | 8 | 16 | 64
+    1 | 2 | 4 | 8 | 16 | 64 | 128
 }
 
 /// Query count with NULL/0, then copy exactly count metadata records.

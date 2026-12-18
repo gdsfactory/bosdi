@@ -421,7 +421,7 @@ impl BosdiBufferBinding {
             capacitances: self.capacitances as usize,
         }
     }
-    fn regions(self) -> [(usize, usize); 5] {
+    pub(super) fn regions(self) -> [(usize, usize); 5] {
         [
             (self.voltages as usize, self.voltages_len),
             (self.currents as usize, self.currents_len),
@@ -431,6 +431,9 @@ impl BosdiBufferBinding {
         ]
     }
     pub(super) fn valid(self, h: &OsdiBatchHandle, m: &LoadedOsdi) -> bool {
+        self.valid_count(h.num_devices, m)
+    }
+    pub(super) fn valid_count(self, count: usize, m: &LoadedOsdi) -> bool {
         let widths = [
             m.num_all_nodes,
             m.num_slots,
@@ -438,12 +441,12 @@ impl BosdiBufferBinding {
             m.num_slots,
             m.num_react_jac as usize,
         ];
-        h.num_devices > 0
+        count > 0
             && self
                 .regions()
                 .iter()
                 .zip(widths)
-                .all(|(&(_, len), width)| h.num_devices.checked_mul(width) == Some(len))
+                .all(|(&(_, len), width)| count.checked_mul(width) == Some(len))
             && disjoint_regions(&self.regions(), 8)
     }
 }
@@ -813,7 +816,7 @@ unsafe fn eval_bound_impl(
                 prev_state: std::ptr::null_mut(),
                 next_state: std::ptr::null_mut(),
                 flags: evaluation_flags(m, residual_only),
-                _pad: 0,
+                dt: 0.0,
             };
             let mut stats = BosdiEvalStats::default();
             let mut finite = true;

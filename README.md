@@ -266,3 +266,8 @@ new tag. Tagging alone does not update the committed changelog; review its Unrel
 
 The old `v0.1.7` release did not publish a `0.1.7` package. Publish the repaired setup under a new unused tag rather
 than moving the existing release tag.
+
+The current experimental OSDI 0.5 checked C adapter requires explicit artifact ABI selection; see
+[admission, capabilities and reproduction](docs/current-osdi.md) and the separate
+[native temporal provider ABI](docs/temporal-runtime.md). The existing Python model loader selects the legacy adapters
+and safely rejects current-layout artifacts.

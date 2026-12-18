@@ -1,0 +1,26 @@
+`include "disciplines.vams"
+module weak(p,n);
+ inout p,n; electrical p,n;
+ parameter real r=1000 from (0:inf);
+ parameter real c=2e-9;
+ real scale;
+ analog begin
+  scale = (analysis("ac") ? 3.0 : 2.0) + $simparam("gmin", 0.0);
+  I(p,n) <+ scale*V(p,n)/r;
+  I(p,n) <+ ddt(c*scale*V(p,n));
+ end
+endmodule
+module nonlinear(p,n);
+ inout p,n; electrical p,n;
+ parameter real r=2000 from (0:inf);
+ parameter real c=3e-9;
+ analog begin
+  if (V(p,n)>100.0) $fatal(1,"intentional checked evaluation failure");
+  I(p,n) <+ V(p,n)*V(p,n)*V(p,n)/r;
+  I(p,n) <+ ddt(c*V(p,n)*V(p,n));
+ end
+endmodule
+module strict(p,n);
+ inout p,n; electrical p,n;
+ analog I(p,n) <+ 2.0*V(p,n);
+endmodule
