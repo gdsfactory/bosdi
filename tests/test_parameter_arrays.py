@@ -2,15 +2,18 @@
 
 import ctypes as ct
 import hashlib
+import os
 import shutil
 from pathlib import Path
 import subprocess
+import sys
 
 import numpy as np
 import osdi_shim_nb
 import pytest
 
 from _native_runtime import Native, PTR, SIZE, U64
+from bosdi.runtime import runtime_library_path
 from osdi_runtime import _Buffers
 from test_current_abi import current_loader, TAG
 from test_embedder_runtime import Context, Error
@@ -92,12 +95,24 @@ def compiled(tmp_path_factory):
 
 class ArrayBridge:
     def __init__(self, path):
-        self.n = Native()
+        runtime = os.environ.get("BOSDI_TEST_RUNTIME")
+        self.n = Native(runtime)
         self.m = current_loader(self.n)(
             str(path).encode(), TAG, 0, 300, 0, None, None, 0
         )
         assert self.m.success
-        self.names = osdi_shim_nb.get_param_names(self.m.id)
+        if runtime:
+            name_len = self.n.function("get_param_name_len", SIZE, ct.c_uint32, SIZE)
+            name_copy = self.n.function(
+                "get_param_name_ffi", None, ct.c_uint32, SIZE, PTR
+            )
+            self.names = []
+            for i in range(self.m.params):
+                buffer = ct.create_string_buffer(name_len(self.m.id, i) + 1)
+                name_copy(self.m.id, i, buffer)
+                self.names.append(buffer.value.decode())
+        else:
+            self.names = osdi_shim_nb.get_param_names(self.m.id)
         self.ids = {name: id for id, name in enumerate(self.names)}
         fn = self.n.function
         self.setup = fn(
@@ -636,7 +651,14 @@ def test_legacy_stateless_arrays_reject_before_setup_eval_or_buffer_access(bridg
             *([output.ctypes.data] * outputs),
         )
         np.testing.assert_array_equal(output, 12345)
-        assert "array parameters require length-aware" in osdi_shim_nb.get_last_error()
+        if b.n.addresses is None:
+            last_error = b.n.function("get_last_osdi_error", SIZE, PTR, SIZE)
+            message = ct.create_string_buffer(last_error(None, 0) + 1)
+            last_error(message, len(message))
+            error = message.value.decode()
+        else:
+            error = osdi_shim_nb.get_last_error()
+        assert "array parameters require length-aware" in error
 
 
 def test_nonfinite_errors_choose_lowest_raw_lane_and_validate_structure_first(bridge):
@@ -665,16 +687,17 @@ def test_nonfinite_errors_choose_lowest_raw_lane_and_validate_structure_first(br
 
 
 def test_standalone_public_c_parameter_array_consumer(compiled, tmp_path):
-    static_library = ROOT.parent / "target/release/libbosdi.a"
-    if not static_library.exists():
-        pytest.skip("source build static library required")
+    if sys.platform != "linux":
+        pytest.skip("public C nonlinear link probe currently qualified on Linux only")
+    runtime = os.environ.get("BOSDI_TEST_RUNTIME")
+    library = Path(runtime) if runtime else runtime_library_path()
     exe = tmp_path / "array-consumer"
     subprocess.run(
         [
             "cc",
             f"-I{ROOT.parent / 'include'}",
             str(ROOT / "fixtures/parameter_arrays_smoke.c"),
-            str(static_library),
+            str(library),
             "-ldl",
             "-lpthread",
             "-lm",

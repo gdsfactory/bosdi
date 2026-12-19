@@ -7,6 +7,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.1.11] - 2026-12-19
+
+### Fixed
+
+- Wheels now include an independent Rust shared library for native hosts. Discover its installed path with
+  `python -I -m bosdi.runtime`, without importing JAX or initializing Python in the native process. Runtime ABI 1,
+  capability bits 128/256 and the explicit current loader and parameter-array symbols are retained.
+- Installed-wheel gates now verify standalone native loading, required capability bits and symbols in fresh
+  environments. Release validation rejects wheels missing the native runtime or discovery module.
+
 ## [0.1.10] - 2026-12-19
 
 ### Added

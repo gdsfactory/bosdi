@@ -7,7 +7,7 @@
 int main(int argc, char **argv) {
     assert(argc == 2);
     assert(bosdi_runtime_abi_version() == 1);
-    assert(bosdi_runtime_capabilities() == 479);
+    assert((bosdi_runtime_capabilities() & 479) == 479);
     assert(bosdi_temporal_abi_version() == 2);
     assert(bosdi_temporal_capabilities_v2() == 32512);
     BosdiModelMetadata m = bosdi_load_osdi_temporal_v2(argv[1], BOSDI_CURRENT_OSDI_ABI_TAG,

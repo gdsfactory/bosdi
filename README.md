@@ -18,6 +18,13 @@ Native handle users can configure BOSDI's worker pool and bind caller-owned buff
 [the native handle runtime](docs/handle-runtime.md) for the qualification contract, exact-evaluation defaults and
 benchmark results.
 
+## Standalone native runtime
+
+Built wheels include a Python-independent C ABI runtime. Discover its installed path with `python -I -m bosdi.runtime`
+or `bosdi.runtime.runtime_library_path()`, then pass that path to your native host. See
+[native runtime distribution and release gates](docs/native-runtime.md) for loading, ownership, capability checks and
+installed-consumer qualification.
+
 ## Two evaluation paths
 
 bosdi provides two ways to evaluate Verilog-A compact models inside JAX:
