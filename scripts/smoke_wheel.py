@@ -1,6 +1,7 @@
 """Check installed native wheels, optionally in a fresh virtual environment."""
 
 import argparse
+import ctypes as ct
 import importlib.metadata
 from pathlib import Path
 import subprocess
@@ -63,6 +64,24 @@ def main():
             )
     if "circulax" in sys.modules:
         raise AssertionError("Native imports unexpectedly imported Circulax")
+    addresses = osdi_shim_nb.runtime_addresses()
+    parameter_symbols = (
+        "bosdi_model_parameter",
+        "bosdi_setup_batch_parameters_checked",
+        "bosdi_setup_batch_parameters_delays_checked",
+        "bosdi_stage_lanes_parameters_checked",
+    )
+    missing = [name for name in parameter_symbols if not addresses.get(name)]
+    if missing:
+        raise AssertionError(
+            f"Installed wheel is missing parameter-array symbols: {missing}"
+        )
+    capabilities = ct.CFUNCTYPE(ct.c_uint64)(addresses["bosdi_runtime_capabilities"])()
+    abi_version = ct.CFUNCTYPE(ct.c_uint32)(addresses["bosdi_runtime_abi_version"])()
+    if abi_version != 1 or not capabilities & (1 << 8):
+        raise AssertionError(
+            f"Installed runtime ABI/capabilities are {abi_version}/{capabilities}, expected ABI 1 and bit 256"
+        )
     # Exercise Rust registration and its error boundary even without a compiler.
     with tempfile.TemporaryDirectory() as directory:
         try:

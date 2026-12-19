@@ -2,6 +2,7 @@
 
 import ctypes as ct
 import hashlib
+import shutil
 from pathlib import Path
 import subprocess
 
@@ -534,10 +535,13 @@ def test_scalar_apis_reject_arrays_even_when_omitted(bridge):
 
 @pytest.fixture
 def abi_fixture(tmp_path):
+    compiler = shutil.which("cc")
+    if compiler is None:
+        pytest.skip("C compiler required for synthetic OSDI ABI fixture")
     artifact = tmp_path / "fixture.osdi"
     subprocess.run(
         [
-            "cc",
+            compiler,
             "-shared",
             "-fPIC",
             str(ROOT / "fixtures/parameter_arrays.c"),

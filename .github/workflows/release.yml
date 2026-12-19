@@ -67,7 +67,7 @@ jobs:
       fail-fast: false
       matrix:
         python-env: [py312, py313]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     steps:
       - uses: actions/checkout@v4
@@ -185,7 +185,7 @@ jobs:
 
   integration-linux:
     needs: validate-tag
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
         with:
