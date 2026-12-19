@@ -462,6 +462,10 @@ NB_MODULE(osdi_shim_nb, m) {
             {"bosdi_model_coordinate_text", reinterpret_cast<uintptr_t>(&bosdi_model_coordinate_text)},
             {"bosdi_model_coordinate_attribute", reinterpret_cast<uintptr_t>(&bosdi_model_coordinate_attribute)},
 
+            {"bosdi_model_parameter", reinterpret_cast<uintptr_t>(&bosdi_model_parameter)},
+            {"bosdi_setup_batch_parameters_checked", reinterpret_cast<uintptr_t>(&bosdi_setup_batch_parameters_checked)},
+            {"bosdi_setup_batch_parameters_delays_checked", reinterpret_cast<uintptr_t>(&bosdi_setup_batch_parameters_delays_checked)},
+            {"bosdi_stage_lanes_parameters_checked", reinterpret_cast<uintptr_t>(&bosdi_stage_lanes_parameters_checked)},
             {"bosdi_setup_batch_delays_checked", reinterpret_cast<uintptr_t>(&bosdi_setup_batch_delays_checked)},
             {"bosdi_stage_lanes_checked", reinterpret_cast<uintptr_t>(&bosdi_stage_lanes_checked)},
             {"bosdi_stage_prepared_delays", reinterpret_cast<uintptr_t>(&bosdi_stage_prepared_delays)},

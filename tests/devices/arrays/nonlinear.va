@@ -1,0 +1,12 @@
+`include "disciplines.vams"
+module array_probe(p);
+    inout p;
+    electrical p;
+    parameter real port_references[0:1] = '{1.0, 4.0};
+    (* type="instance" *) parameter real instance_weights[3:2] = '{2.0, 5.0};
+    parameter real gain = 3.0 from (0:inf);
+    analog begin
+        I(p) <+ gain * port_references[0] * instance_weights[3] * V(p)*V(p)*V(p);
+        I(p) <+ ddt(port_references[1] * instance_weights[2] * V(p)*V(p));
+    end
+endmodule

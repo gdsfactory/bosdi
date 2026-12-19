@@ -271,3 +271,6 @@ The current experimental OSDI 0.5 checked C adapter requires explicit artifact A
 [admission, capabilities and reproduction](docs/current-osdi.md) and the separate
 [native temporal provider ABI](docs/temporal-runtime.md). The existing Python model loader selects the legacy adapters
 and safely rejects current-layout artifacts.
+
+Fixed-size real OSDI parameter arrays use the checked [length-aware parameter transport](docs/parameter-arrays.md), with
+complete per-lane overrides, compiler defaults and transactional staged rebinding.

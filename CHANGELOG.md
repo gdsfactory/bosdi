@@ -7,7 +7,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.1.10] - 2026-12-19
+
 ### Added
+
+- Static OSDI 0.5 provider loading and separate temporal ABI v2 entry points, with descriptor admission, raw hidden-node
+  preservation and capability-gated runtime metadata.
+
+- Checked fixed-size real OSDI parameter arrays, including complete per-lane setup, compiler defaults, delay preparation
+  and transactional staged rebinding.
 
 - Explicit checked runtime context options, advertised by capability bit 64, with a current capability mask of 95.
   Legacy context behavior is preserved; callers opt into AC-without-STATIC and delay-input-scope evaluation.
@@ -129,5 +137,6 @@ defects they targeted are gone, and the repairs would otherwise be applied to al
 - Full `jax.grad()` / `jax.jit()` composition support through OSDI models
 
 [0.1.0]: https://github.com/gdsfactory/bosdi/releases/tag/v0.1.0
+[0.1.10]: https://github.com/gdsfactory/bosdi/releases/tag/v0.1.10
 [0.1.6]: https://github.com/gdsfactory/bosdi/releases/tag/v0.1.6
 [0.2.0]: https://github.com/gdsfactory/bosdi/releases/tag/v0.2.0

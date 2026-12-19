@@ -5,11 +5,12 @@ Tracks [BOSDI #48](https://github.com/gdsfactory/bosdi/issues/48).
 ## Admission and integration pin
 
 The additive checked runtime remains **ABI 1**. Require both `BOSDI_CAP_CURRENT_OSDI_STATIC = 128` and the
-`bosdi_load_osdi_current` symbol. The complete advertised mask is **223** (1|2|4|8|16|64|128); bit 32 remains reserved.
-Existing `BosdiEvalContext`, bindings, handles, delay observation and transactional parameter-setup APIs retain their
-ABI and ownership contracts. Incompatible artifact tags, exported OSDI versions, descriptor strides and descriptor
-indices are rejected before descriptor access/setup. Runtime ABI 1 consumers must reject an incompatible runtime version
-before calling its functions.
+`bosdi_load_osdi_current` symbol. The complete advertised mask is **479** (1|2|4|8|16|64|128|256); bit 32 remains
+reserved. Bit 256 separately gates [complete real parameter-array setup](parameter-arrays.md). Existing
+`BosdiEvalContext`, bindings, handles, delay observation and transactional parameter-setup APIs retain their ABI and
+ownership contracts. Incompatible artifact tags, exported OSDI versions, descriptor strides and descriptor indices are
+rejected before descriptor access/setup. Runtime ABI 1 consumers must reject an incompatible runtime version before
+calling its functions.
 
 A host should use this call after its own approved manifest **and artifact hash** checks, preserving its scalar metadata
 qualification and analysis gates:
@@ -94,7 +95,7 @@ WEAK_CONST bit. This runtime recomputes derivatives; any external affinity proof
 
 The native temporal continuation uses separate ABI-2 negotiation, context, symbols and capability registry; see
 [temporal-runtime.md](temporal-runtime.md) for its provider operations, qualification and host ownership contract. ABI-1
-remains static, with the same version, mask 223 and unchanged context layout. It does not advertise any temporal
+remains static, with the same version, mask 479 and unchanged context layout. It does not advertise any temporal
 operation. Bit 32 remains reserved.
 
 The separate temporal registry assigns independent bits 256..16384 after native provider tests; require both each bit

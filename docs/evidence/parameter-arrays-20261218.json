@@ -1,0 +1,59 @@
+{
+  "date": "2026-12-18",
+  "status": "uncommitted local BOSDI candidate; no release or promotion",
+  "base": "bcba381d702da1a7060372a7100efac1622d3e99",
+  "branch": "codex/real-parameter-arrays",
+  "worktree": "/home/cdaunt/.codex/worktrees/bosdi-real-parameter-arrays/bosdi",
+  "current_osdi_abi_tag": "osdi-0.5-c8f7a30143e8ac28cc68819879ba1f8b2f12e535",
+  "runtime_abi": 1,
+  "capability_mask": 479,
+  "array_capability": 256,
+  "compiler": {
+    "path": "/home/cdaunt/code/openvaf-r/OpenVAF-gdsf/target/release/openvaf-r",
+    "revision": "89462f3d2f0d4754606449f51669d782b6966770",
+    "sha256": "b8b9168c2baabcd2d0878c98b24a8fa8e24b5168d15148f68ae335dcc27438af"
+  },
+  "host": "Linux-7.1.5-76070105-generic-x86_64-with-glibc2.39",
+  "runtime_sha256": {
+    "target/release/libbosdi.a": "bdd3348ab5d0c362ac62262f85bef34f8cf6f177cd51be3bbfb57174a0f7ea5e",
+    "src/osdi_shim_nb.cpython-313-x86_64-linux-gnu.so": "7611728371ef683e0f13bba3e1350faedee9356621b6ff2ee65a83f951ab475b"
+  },
+  "fresh_probe_sha256": {
+    "build/parameter-arrays/nonlinear.osdi": "55685a0b441c1016a5618c2ac5063c1d72e09d209f8cb23018e7adcb702199db",
+    "build/parameter-arrays/delay.osdi": "da5f9d8485b9288026811980c4b51fd424d1fb69ff4f3cf93d459142c772f4f0"
+  },
+  "changed_source_sha256": {
+    "include/bosdi_runtime.h": "c5e4fbb5b89628754e31480fd8ddddc6fe92faaab141d51ffe05abac92b93cfe",
+    "src/checked_runtime.rs": "0f2eb7570e561f2a18b422192d4d0f97765a49078e5698a4109a4235b7ec8a56",
+    "src/delay_runtime.rs": "1f71703f8f8a9ef37d530e5e707eb75f6dfeab2454acecd7c374d9987aae6d82",
+    "src/lib.rs": "390c9a94764657ebac135ebd92bffb2a102d42900ada8d942c30622da4fd0070",
+    "src/osdi_shim.cpp": "3ed95f41179d2491c5fde4d5047bc1cf976523ee87fe421fe137c8917f84807e",
+    "src/parameter_runtime.rs": "eded37a723d8cbccf85c9361c7393c4be82938875ab0c6de7be1866e95c96fdd",
+    "src/staged_runtime.rs": "bf0a96441c730ee5c4cc96eed87c491866067c9f503ca1cb8b540a9c3ef0cbf7",
+    "src/temporal_runtime.rs": "ddf95b1f664fb325687af1bbcca0ba713f345a7db39923ba7223dd5c40d0fa39",
+    "tests/devices/arrays/delay.va": "3baf0cdfea01cb2436dc44d8a8d6dfa473bdcb4fa9dee3cdafff5e87c25883f1",
+    "tests/devices/arrays/nonlinear.va": "b71492e500ab2facbb518dc88b1decdc3956c2d128f9df0bde0cf24317a86b9e",
+    "tests/fixtures/inspect_parameter_arrays.c": "1ed6bdec133356b12c49b7352d7e0bf9ae6ae5aabc71d8e40369cc73056ddeb9",
+    "tests/fixtures/parameter_arrays.c": "3be95e2c854fde3abeba3b4d34dd33d070f4d507878035a423da4feac14ad1ab",
+    "tests/fixtures/parameter_arrays_smoke.c": "670c7c1c946292bdcaea4712baf4749ad19e471a78c5d01d01ce01846200fb54",
+    "tests/fixtures/temporal_smoke.c": "845f111f357090cb22b4e4b9b57e04f631ef765df2a4751c3a46c2872daba34e",
+    "tests/test_parameter_arrays.py": "291e6d34cc3e3ee42f75e755ed3280157cf1b7c390518110a2cea695704f73d0",
+    "tests/test_staged_groups.py": "071336f64f571538a2fe1e9de298eefb99b74924ebe83c9a9087dc93ad5ec0e5",
+    "tests/test_temporal_runtime.py": "198c1bea4dd2753ccc047a87ff4223dc8588cb42dc08cf51a6f23059da62ee62"
+  },
+  "results": {
+    "targeted_pytest": "193 passed, 5 skipped",
+    "rust_unit_tests": "6 passed",
+    "build": "passed",
+    "ruff_new_tests": "passed",
+    "diff_check": "passed",
+    "independent_simplify_review": "two focused findings applied and independently rechecked; no remaining blocker"
+  },
+  "remaining_gates": [
+    "Circulox array transport migration and installed-wheel BOSDI qualification",
+    "BOSDI installed-wheel packaging qualification",
+    "other platforms/browser execution",
+    "full legacy compiler-dependent suite",
+    "full GPDK catalog numerical qualification and any source/catalog migration"
+  ]
+}

@@ -236,6 +236,20 @@ pub unsafe extern "C" fn bosdi_setup_batch_checked(
     callback: LogCallback,
     user: *mut c_void,
 ) -> i32 {
+    setup_batch_checked_elements(model_id, count, num_params, params, out_handle, error, callback, user, false)
+}
+
+pub(super) unsafe fn setup_batch_checked_elements(
+    model_id: u32,
+    count: usize,
+    num_params: usize,
+    params: *const f64,
+    out_handle: *mut u64,
+    error: *mut BosdiCallError,
+    callback: LogCallback,
+    user: *mut c_void,
+    elements: bool,
+) -> i32 {
     if !out_handle.is_null() {
         *out_handle = 0;
     }
@@ -251,7 +265,8 @@ pub unsafe extern "C" fn bosdi_setup_batch_checked(
     };
     if out_handle.is_null()
         || count == 0
-        || num_params != m.param_flags.len()
+        || num_params != parameter_runtime::width(m)
+        || (!elements && m.param_lens.iter().any(|&n| n != 0))
         || count.checked_mul(num_params).is_none()
         || count.checked_mul(m.model_size).is_none()
         || count.checked_mul(m.instance_size).is_none()
@@ -274,11 +289,13 @@ pub unsafe extern "C" fn bosdi_setup_batch_checked(
     let config = configuration();
     let work = |(lane, (model, instance)): (usize, (&mut [u8], &mut [u8]))| {
         scoped(None, lane, callback, user, || {
-            setup_device(
+            setup_device_seeded(
                 m,
                 &params[lane * num_params..(lane + 1) * num_params],
                 model,
                 instance,
+                None,
+                elements,
             )
         })
     };
