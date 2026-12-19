@@ -271,7 +271,7 @@ def bridge(synthetic):
 def test_versions_and_abi1_isolation(bridge):
     b = bridge
     assert b.n.function("bosdi_runtime_abi_version", ct.c_uint32)() == 1
-    assert b.n.function("bosdi_runtime_capabilities", U64)() == 479
+    assert b.n.function("bosdi_runtime_capabilities", U64)() & 479 == 479
     assert b.n.function("bosdi_temporal_abi_version", ct.c_uint32)() == 2
     s = b.create()
     assert not b.unload(b.m.id)

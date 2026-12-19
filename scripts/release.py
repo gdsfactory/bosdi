@@ -30,7 +30,7 @@ def validate_dist(directory: Path, version: Version) -> None:
         raise ValueError("Release must contain both wheels and an sdist")
     for path in files:
         if path.suffix == ".whl":
-            name, file_version, _, _ = parse_wheel_filename(path.name)
+            name, file_version, _, tags = parse_wheel_filename(path.name)
             with zipfile.ZipFile(path) as archive:
                 entries = [
                     n for n in archive.namelist() if n.endswith(".dist-info/METADATA")
@@ -38,6 +38,24 @@ def validate_dist(directory: Path, version: Version) -> None:
                 if len(entries) != 1:
                     raise ValueError(f"Expected one METADATA file in {path.name}")
                 metadata = archive.read(entries[0])
+                platforms = {tag.platform for tag in tags}
+                if all(platform.startswith("win") for platform in platforms):
+                    runtime = "bosdi/bosdi.dll"
+                elif all(platform.startswith("macosx") for platform in platforms):
+                    runtime = "bosdi/libbosdi.dylib"
+                elif all("linux" in platform for platform in platforms):
+                    runtime = "bosdi/libbosdi.so"
+                else:
+                    raise ValueError(f"Unsupported native wheel platform: {platforms}")
+                if archive.namelist().count(runtime) != 1 or not archive.read(runtime):
+                    raise ValueError(
+                        f"Missing independent native runtime in {path.name}: {runtime}"
+                    )
+                if "bosdi/runtime.py" not in archive.namelist():
+                    raise ValueError(
+                        f"Missing installed runtime discovery in {path.name}"
+                    )
+
         elif path.name.endswith(".tar.gz"):
             name, file_version = parse_sdist_filename(path.name)
             with tarfile.open(path) as archive:

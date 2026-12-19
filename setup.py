@@ -53,20 +53,51 @@ def get_include_dirs():
     return dirs
 
 
+# Stable C ABI filename, independent of the CPython extension suffix.
+_RUNTIME_NAME = {"win32": "bosdi.dll", "darwin": "libbosdi.dylib"}.get(
+    sys.platform, "libbosdi.so"
+)
+
+
 class BuildExt(build_ext):
+    def run(self):
+        # Use Cargo's conventional target directory so source consumers and
+        # standalone embedder tests can find the static library.
+        self.rust_target_dir = os.path.join(_ROOT_DIR, "target")
+        subprocess.check_call(
+            [
+                "cargo",
+                "build",
+                "--locked",
+                "--release",
+                "--manifest-path",
+                os.path.join(_ROOT_DIR, "Cargo.toml"),
+                "--target-dir",
+                self.rust_target_dir,
+            ]
+        )
+        super().run()
+
+    def get_ext_filename(self, ext_name):
+        if ext_name in ("libbosdi", "bosdi.libbosdi"):
+            parts = ext_name.split(".")[:-1]
+            return os.path.join(*parts, _RUNTIME_NAME)
+        return super().get_ext_filename(ext_name)
+
     def build_extension(self, ext):
-        if ext.name == "osdi_shim_nb":
-            manifest_path = os.path.join(_ROOT_DIR, "Cargo.toml")
-
-            # 1. Build the Rust static library
-            subprocess.check_call(
-                ["cargo", "build", "--release", "--manifest-path", manifest_path]
+        if ext.name == "bosdi.libbosdi":
+            destination = self.get_ext_fullpath(ext.name)
+            os.makedirs(os.path.dirname(destination), exist_ok=True)
+            shutil.copy2(
+                os.path.join(self.rust_target_dir, "release", _RUNTIME_NAME),
+                destination,
             )
-
-            # 2. Locate the output static library
-            rust_target_dir = os.path.join(_ROOT_DIR, "target", "release")
+            return
+        if ext.name == "osdi_shim_nb":
             static_lib_name = "bosdi.lib" if sys.platform == "win32" else "libbosdi.a"
-            static_lib_path = os.path.join(rust_target_dir, static_lib_name)
+            static_lib_path = os.path.join(
+                self.rust_target_dir, "release", static_lib_name
+            )
 
             # 3. Link the Rust library
             ext.extra_objects = [static_lib_path]
@@ -128,7 +159,7 @@ setup(
     # sources directly; the legacy text-MIR path (``parse_dump``) stays
     # available for environments without it.
     packages=["bosdi", "bosdi.va", "bosdi.circulax"],
-    ext_modules=[osdi_extension],
+    ext_modules=[osdi_extension, Extension("bosdi.libbosdi", sources=[])],
     cmdclass={"build_ext": BuildExt},
     zip_safe=False,
 )
