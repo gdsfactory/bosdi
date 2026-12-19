@@ -61,9 +61,9 @@ _RUNTIME_NAME = {"win32": "bosdi.dll", "darwin": "libbosdi.dylib"}.get(
 
 class BuildExt(build_ext):
     def run(self):
-        # An explicit target directory keeps wheel builds isolated from user Cargo
-        # configuration and gives both outputs the same source/profile/options.
-        self.rust_target_dir = os.path.abspath(os.path.join(self.build_temp, "rust"))
+        # Use Cargo's conventional target directory so source consumers and
+        # standalone embedder tests can find the static library.
+        self.rust_target_dir = os.path.join(_ROOT_DIR, "target")
         subprocess.check_call(
             [
                 "cargo",
