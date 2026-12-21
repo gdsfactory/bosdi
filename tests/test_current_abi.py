@@ -632,3 +632,33 @@ def test_current_staged_parameter_refresh_and_rebind(bridge):
         np.testing.assert_allclose(arrays[3][:, 0], [1e-9, 3e-9])
     finally:
         b.native.function("bosdi_discard_stage", None, U64)(token)
+
+
+def test_public_python_loader_explicit_current_tag_and_context(producer):
+    from osdi_loader import CURRENT_ABI, load_osdi_model
+    from osdi_jax import osdi_eval_with_handle, osdi_setup_batch
+    import jax.numpy as jnp
+
+    _, path, _ = producer
+    model = load_osdi_model(
+        str(path), version=CURRENT_ABI, analysis="ac", simparams={"gmin": 0.5}
+    )
+    assert model.osdi_version == CURRENT_ABI
+    params = np.full((2, model.num_params), np.nan)
+    handle = osdi_setup_batch(model.id, params)
+    try:
+        f, jf, q, jq, _ = osdi_eval_with_handle(
+            handle, jnp.array([[1.0, 0.0], [2.0, 0.0]]), jnp.empty((2, 0))
+        )
+        np.testing.assert_allclose(np.asarray(f)[:, 0], [0.0035, 0.007])
+        np.testing.assert_allclose(np.asarray(q)[:, 0], [7e-9, 1.4e-8])
+        np.testing.assert_allclose(
+            np.asarray(jf).reshape(2, 2, 2)[:, 0, 0], [0.0035, 0.0035]
+        )
+        np.testing.assert_allclose(
+            np.asarray(jq).reshape(2, 2, 2)[:, 0, 0], [7e-9, 7e-9]
+        )
+    finally:
+        handle.free()
+    with pytest.raises(RuntimeError, match="incompatible descriptor"):
+        load_osdi_model(str(path), version="0.5")

@@ -7,6 +7,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- Python and Circulax scalar consumers can explicitly select the current OSDI 0.5 artifact ABI tag. Legacy version-only
+  selection remains unchanged; parameter arrays still require the checked native parameter API.
+
 ## [0.1.11] - 2026-12-19
 
 ### Fixed

@@ -118,3 +118,18 @@ def test_failed_registration_is_not_cached(registration, monkeypatch):
     with pytest.raises(RuntimeError, match="test failure"):
         osdi_loader.load_osdi_model(str(path))
     assert osdi_loader.load_osdi_model(str(path)).id == 2
+
+
+def test_current_artifact_tag_selects_explicit_loader_and_separate_cache(registration):
+    path, calls = registration
+    legacy = osdi_loader.load_osdi_model(str(path), version="0.5")
+    current = osdi_loader.load_osdi_model(str(path), version=osdi_loader.CURRENT_ABI)
+    assert current.osdi_version == osdi_loader.CURRENT_ABI
+    assert current.id != legacy.id
+    assert len(calls[0]) == 5
+    assert calls[1][-1] == osdi_loader.CURRENT_ABI
+    assert (
+        osdi_loader.load_osdi_model(str(path), version=osdi_loader.CURRENT_ABI).id
+        == current.id
+    )
+    assert len(calls) == 2

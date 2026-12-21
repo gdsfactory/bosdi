@@ -276,8 +276,10 @@ than moving the existing release tag.
 
 The current experimental OSDI 0.5 checked C adapter requires explicit artifact ABI selection; see
 [admission, capabilities and reproduction](docs/current-osdi.md) and the separate
-[native temporal provider ABI](docs/temporal-runtime.md). The existing Python model loader selects the legacy adapters
-and safely rejects current-layout artifacts.
+[native temporal provider ABI](docs/temporal-runtime.md). Python and Circulax scalar consumers select the current
+adapter explicitly with `load_osdi_model(path, version="osdi-0.5-c8f7a30143e8ac28cc68819879ba1f8b2f12e535")` or the same
+`version` argument to `osdi_component`. Version-only `"0.4"` and `"0.5"` retain their legacy adapters. The current
+Python scalar loader rejects parameter arrays; those use the checked native API below.
 
 Fixed-size real OSDI parameter arrays use the checked [length-aware parameter transport](docs/parameter-arrays.md), with
 complete per-lane overrides, compiler defaults and transactional staged rebinding.

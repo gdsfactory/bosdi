@@ -517,7 +517,7 @@ NB_MODULE(osdi_shim_nb, m) {
         .def_ro("osdi_version", &ModelMetadata::osdi_version)
         .def_ro("success",      &ModelMetadata::success);
 
-    m.def("load_osdi_library", [](const std::string& path, uint32_t version, double temperature, uint32_t analysis, const std::map<std::string, double>& simparams) {
+    m.def("load_osdi_library", [](const std::string& path, uint32_t version, double temperature, uint32_t analysis, const std::map<std::string, double>& simparams, const std::string& artifact_abi) {
         std::vector<const char*> names;
         std::vector<double> values;
         for (const auto& entry : simparams) {
@@ -526,8 +526,28 @@ NB_MODULE(osdi_shim_nb, m) {
             names.push_back(entry.first.c_str());
             values.push_back(entry.second);
         }
+        if (!artifact_abi.empty()) {
+            if (version != 5u)
+                throw nb::value_error("Current artifact ABI requires OSDI 0.5");
+            auto meta = bosdi_load_osdi_current(path.c_str(), artifact_abi.c_str(), 0, temperature, analysis, names.data(), values.data(), names.size());
+            if (meta.success) {
+                try {
+                    for (uint32_t parameter = 0; parameter < meta.num_params; ++parameter) {
+                        BosdiParameterMetadata info{};
+                        if (bosdi_model_parameter(meta.model_id, parameter, &info) != 0)
+                            throw nb::value_error("Could not inspect current model parameters");
+                        if (info.len != 0)
+                            throw nb::value_error("Python scalar loader does not support parameter arrays; use the checked native parameter API");
+                    }
+                } catch (...) {
+                    bosdi_free_model(meta.model_id);
+                    throw;
+                }
+            }
+            return meta;
+        }
         return load_osdi_library_with_simparams(path.c_str(), version, temperature, analysis, names.data(), values.data(), names.size());
-    }, nb::arg("path"), nb::arg("version") = 4u, nb::arg("temperature") = 300.0, nb::arg("analysis") = 1u, nb::arg("simparams") = std::map<std::string, double>{});
+    }, nb::arg("path"), nb::arg("version") = 4u, nb::arg("temperature") = 300.0, nb::arg("analysis") = 1u, nb::arg("simparams") = std::map<std::string, double>{}, nb::arg("artifact_abi") = "");
 
     m.def("batched_osdi_eval", []() {
         return nb::capsule((void*)&OsdiEvalCpu, "xla._CUSTOM_CALL_TARGET");
