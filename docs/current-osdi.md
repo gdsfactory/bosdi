@@ -18,7 +18,7 @@ qualification and analysis gates:
 ```c
 BosdiModelMetadata m = bosdi_load_osdi_current(
     artifact_path,
-    "osdi-0.5-c8f7a30143e8ac28cc68819879ba1f8b2f12e535",
+    "osdi-0.5",
     descriptor_index, temperature, analysis, names, values, count);
 ```
 
@@ -42,23 +42,20 @@ separate: supply the pinned header through `BOSDI_REFERENCE_HEADER` when qualify
 Host integration must separately select the reviewed BOSDI revision, preserve analysis gates and qualify each consumer
 operation. Provider transport tests do not establish host numerical admission.
 
-## Selected legacy adapters
+## Version selection and compatibility break
 
-Existing load functions deliberately select the historical 0.4 or 0.5 adapter and descriptor zero. They reject
-current-layout artifacts. All adapters now require `OSDI_DESCRIPTOR_SIZE` and `OSDI_NUM_DESCRIPTORS` before reading
-records. Missing stride exports are rejected; there is no heuristic probing fallback.
+`osdi-0.5` is the canonical current-layout artifact tag. Version-only C loaders select this same current adapter for
+version 5 and descriptor zero. Python and Circulax use `version="0.5"`. Historical 0.5 layouts (360/368 bytes on x86-64)
+and the former source-suffixed artifact tag are rejected. This is an intentional breaking change; compiler/header
+revisions remain separate provenance.
 
-The legacy adapter accepts the common historical prefix ending before `module_flags` for 0.4 and before
-`jacobian_values` for 0.5, plus their tested optional appended packed-value pointer variants. These are explicit
-supported legacy shapes, not a range of accepted sizes. On this x86-64 Linux host they are 344/352 bytes for 0.4 and
-360/368 for 0.5; current is 400. Each is computed from `repr(C)` target layout rather than these measurements. Legacy
-runtime calls consume the unchanged prefix of the extended SimInfo/InitInfo allocations. Legacy nature metadata is not
-reinterpreted as current metadata: coordinate queries return unsupported for legacy registrations.
+Version 4 retains the historical 0.4 adapter, including its explicit 344/352-byte layouts on x86-64. Sizes are computed
+from target C layout. All adapters require `OSDI_DESCRIPTOR_SIZE` and `OSDI_NUM_DESCRIPTORS` before reading records;
+there is no heuristic probing fallback. Legacy 0.4 coordinates remain unsupported.
 
-Some shipped legacy artifacts count writer slots without matching structural flags. The historical projection of their
-raw Jacobian arrays is preserved; this update adds no new correctness certificate for those artifacts. Exact count
-agreement is mandatory for the current adapter. Existing legacy tests and fresh legacy producers qualify that
-compatibility path separately.
+Some shipped 0.4 artifacts count writer slots without matching structural flags. Their historical projection is
+preserved. Exact count agreement, current coordinate validation and all lifecycle gates apply to every 0.5 load route.
+Python scalar loading rejects parameter arrays; those use the checked native API.
 
 ## Implemented and gated operations
 
@@ -118,7 +115,7 @@ pixi run pytest tests/test_current_abi.py -q
 mkdir -p build/legacy04-bin
 ln -sf /path/to/legacy04/openvaf-r build/legacy04-bin/openvaf-r
 PATH="$PWD/build/legacy04-bin:$PATH" \
-BOSDI_OPENVAF_05=/path/to/legacy05/openvaf-r \
+BOSDI_OPENVAF_CURRENT=/path/to/current/openvaf-r \
 pixi run pytest -q
 ```
 

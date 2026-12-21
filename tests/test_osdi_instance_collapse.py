@@ -22,10 +22,13 @@ def abi(request):
     compiler = (
         shutil.which("openvaf-r")
         if request.param == "0.4"
-        else os.environ.get("BOSDI_OPENVAF_05")
+        else (
+            os.environ.get("BOSDI_OPENVAF_CURRENT")
+            or os.environ.get("BOSDI_OPENVAF_05")
+        )
     )
     if compiler is None:
-        pytest.skip("Compiler missing; set BOSDI_OPENVAF_05 for experimental 0.5")
+        pytest.skip("Compiler missing; set BOSDI_OPENVAF_CURRENT for experimental 0.5")
     return request.param, compiler
 
 

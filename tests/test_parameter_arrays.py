@@ -713,9 +713,9 @@ def test_standalone_public_c_parameter_array_consumer(compiled, tmp_path):
 
 
 def test_public_python_scalar_loader_rejects_current_parameter_arrays(compiled):
-    from osdi_loader import CURRENT_ABI, load_osdi_model
+    from osdi_loader import load_osdi_model
 
     with pytest.raises(
         ValueError, match="scalar loader does not support parameter arrays"
     ):
-        load_osdi_model(str(compiled["nonlinear"]), version=CURRENT_ABI)
+        load_osdi_model(str(compiled["nonlinear"]), version="0.5")

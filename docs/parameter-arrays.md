@@ -12,7 +12,7 @@ Require runtime ABI 1, **both capability 256 (`BOSDI_CAP_REAL_PARAMETER_ARRAYS`)
 current capability mask is 479; test bits rather than requiring exact mask equality. Existing runtime ABI 1 builds with
 mask 223 lack this transport and must remain rejected for arrays. Current OSDI artifacts additionally require capability
 128 and the explicit current loader with approved artifact/tag verification. The artifact ABI tag is unchanged:
-`osdi-0.5-c8f7a30143e8ac28cc68819879ba1f8b2f12e535`.
+`osdi-0.5`.
 
 The authoritative declarations are in [`bosdi_runtime.h`](../include/bosdi_runtime.h). The public Rust module
 [`parameter_runtime`](../src/parameter_runtime.rs) provides matching `#[repr(C)]` records, constants, typed extern entry

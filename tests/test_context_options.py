@@ -221,7 +221,9 @@ def test_ac_static_is_preserved_by_default_and_explicitly_omitted(runtime, tmp_p
 
 def test_reciprocal_delay_input_scope_and_full_physical_validation(runtime, tmp_path):
     fn = runtime
-    compiler = os.environ.get("BOSDI_OPENVAF_05")
+    compiler = os.environ.get("BOSDI_OPENVAF_CURRENT") or os.environ.get(
+        "BOSDI_OPENVAF_05"
+    )
     if not compiler:
         pytest.skip("explicit OSDI 0.5 compiler required")
     target = tmp_path / "reciprocal.osdi"

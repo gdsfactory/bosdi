@@ -274,12 +274,12 @@ new tag. Tagging alone does not update the committed changelog; review its Unrel
 The old `v0.1.7` release did not publish a `0.1.7` package. Publish the repaired setup under a new unused tag rather
 than moving the existing release tag.
 
-The current experimental OSDI 0.5 checked C adapter requires explicit artifact ABI selection; see
+The current OSDI 0.5 checked C adapter accepts the canonical `osdi-0.5` tag or version 5; see
 [admission, capabilities and reproduction](docs/current-osdi.md) and the separate
 [native temporal provider ABI](docs/temporal-runtime.md). Python and Circulax scalar consumers select the current
-adapter explicitly with `load_osdi_model(path, version="osdi-0.5-c8f7a30143e8ac28cc68819879ba1f8b2f12e535")` or the same
-`version` argument to `osdi_component`. Version-only `"0.4"` and `"0.5"` retain their legacy adapters. The current
-Python scalar loader rejects parameter arrays; those use the checked native API below.
+adapter with `load_osdi_model(path, version="0.5")` or the same `version` argument to `osdi_component`. Version `"0.4"`
+retains its legacy adapter. Version `"0.5"` now rejects historical 0.5 layouts; the canonical artifact tag is
+`osdi-0.5`. The current Python scalar loader rejects parameter arrays; those use the checked native API below.
 
 Fixed-size real OSDI parameter arrays use the checked [length-aware parameter transport](docs/parameter-arrays.md), with
 complete per-lane overrides, compiler defaults and transactional staged rebinding.

@@ -357,8 +357,8 @@ def osdi_component(
         use_schur_reduction: Eliminate OSDI internal nodes via Schur complement
                         before global Newton (experimental).
 
-        version: Legacy OSDI version ("0.4" or "0.5") or the exact current
-                 artifact ABI tag; retained by variants. Current Python loading
+        version: OSDI version ("0.4" or "0.5"); 0.5 requires the current
+                 layout; retained by variants. Current Python loading
                  supports scalar parameters, not parameter-array transport.
         analysis: Immutable native evaluation mode (dc, ac, or tran). Default
                   ac preserves the full current/charge stamp API.

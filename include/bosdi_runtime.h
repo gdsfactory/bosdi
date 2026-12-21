@@ -22,15 +22,15 @@ BosdiModelMetadata load_osdi_library_with_analysis(const char *path, uint32_t ve
 BosdiModelMetadata load_osdi_library_with_simparams(const char *path, uint32_t version,
     double temperature, uint32_t analysis, const char *const *names,
     const double *values, size_t count);
-/* Current experimental 0.5 adapter (capability 128). Existing loaders above
- * deliberately select legacy 0.4/0.5 and reject current strides. Never auto-detect
+/* Current 0.5 adapter (capability 128). Version 5 in the loaders above selects
+ * this same layout at descriptor zero; historical 0.5 layouts reject. Never auto-detect
  * a revision from size. Before calling, the host must verify its approved pack
  * manifest AND artifact hashes and assert the matching artifact ABI tag below.
  * Informational compiler/header strings are not checked by BOSDI. Native shared
  * libraries remain trusted executable code. Index selects one descriptor.
  * Unsupported tag/stride/index/temporal capabilities fail before setup/eval.
  */
-#define BOSDI_CURRENT_OSDI_ABI_TAG "osdi-0.5-c8f7a30143e8ac28cc68819879ba1f8b2f12e535"
+#define BOSDI_CURRENT_OSDI_ABI_TAG "osdi-0.5"
 BosdiModelMetadata bosdi_load_osdi_current(const char *path, const char *artifact_abi_tag,
     size_t descriptor_index, double temperature, uint32_t analysis,
     const char *const *names, const double *values, size_t count);

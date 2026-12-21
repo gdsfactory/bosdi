@@ -18,7 +18,7 @@ import test_embedder_runtime as embedder
 from test_embedder_runtime import CALLBACK, Context, Error
 
 ROOT = Path(__file__).parent
-TAG = b"osdi-0.5-c8f7a30143e8ac28cc68819879ba1f8b2f12e535"
+TAG = b"osdi-0.5"
 
 
 def test_current_fixture_header_is_generated():
@@ -145,8 +145,13 @@ def test_poison_descriptor_rejected_before_access(compile_fixture, size):
 def test_adapter_selection_and_multiple_descriptors(compile_fixture):
     n = Native()
     path = compile_fixture()
-    assert not n.load(str(path).encode(), 5, 300, 0).success
+    standard = n.load(str(path).encode(), 5, 300, 0)
+    assert standard.success
+    assert n.function("bosdi_free_model", ct.c_bool, ct.c_uint32)(standard.id)
     assert not load(n, path, tag=b"osdi-0.5-future-same-size").success
+    assert not load(
+        n, path, tag=b"osdi-0.5-c8f7a30143e8ac28cc68819879ba1f8b2f12e535"
+    ).success
     assert not load(n, path, index=3).success
     release = n.function("bosdi_free_model", ct.c_bool, ct.c_uint32)
     for i in [0, 1, 2]:
@@ -634,16 +639,16 @@ def test_current_staged_parameter_refresh_and_rebind(bridge):
         b.native.function("bosdi_discard_stage", None, U64)(token)
 
 
-def test_public_python_loader_explicit_current_tag_and_context(producer):
-    from osdi_loader import CURRENT_ABI, load_osdi_model
+def test_public_python_loader_current_version_and_context(producer):
+    from osdi_loader import load_osdi_model
     from osdi_jax import osdi_eval_with_handle, osdi_setup_batch
     import jax.numpy as jnp
 
     _, path, _ = producer
     model = load_osdi_model(
-        str(path), version=CURRENT_ABI, analysis="ac", simparams={"gmin": 0.5}
+        str(path), version="0.5", analysis="ac", simparams={"gmin": 0.5}
     )
-    assert model.osdi_version == CURRENT_ABI
+    assert model.osdi_version == "0.5"
     params = np.full((2, model.num_params), np.nan)
     handle = osdi_setup_batch(model.id, params)
     try:
@@ -660,5 +665,7 @@ def test_public_python_loader_explicit_current_tag_and_context(producer):
         )
     finally:
         handle.free()
-    with pytest.raises(RuntimeError, match="incompatible descriptor"):
-        load_osdi_model(str(path), version="0.5")
+    with pytest.raises(ValueError, match="Unknown OSDI version"):
+        load_osdi_model(
+            str(path), version="osdi-0.5-c8f7a30143e8ac28cc68819879ba1f8b2f12e535"
+        )

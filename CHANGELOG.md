@@ -9,8 +9,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
-- Python and Circulax scalar consumers can explicitly select the current OSDI 0.5 artifact ABI tag. Legacy version-only
-  selection remains unchanged; parameter arrays still require the checked native parameter API.
+- **Breaking:** `osdi-0.5` and version-only 0.5 loading now select the current layout, including Python/Circulax.
+  Historical 0.5 layouts and the former source-suffixed tag reject. Version 0.4 remains supported. Python supports
+  scalar parameters; arrays still require the checked native parameter API.
 
 ## [0.1.11] - 2026-12-19
 

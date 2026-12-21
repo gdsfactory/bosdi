@@ -517,7 +517,7 @@ NB_MODULE(osdi_shim_nb, m) {
         .def_ro("osdi_version", &ModelMetadata::osdi_version)
         .def_ro("success",      &ModelMetadata::success);
 
-    m.def("load_osdi_library", [](const std::string& path, uint32_t version, double temperature, uint32_t analysis, const std::map<std::string, double>& simparams, const std::string& artifact_abi) {
+    m.def("load_osdi_library", [](const std::string& path, uint32_t version, double temperature, uint32_t analysis, const std::map<std::string, double>& simparams) {
         std::vector<const char*> names;
         std::vector<double> values;
         for (const auto& entry : simparams) {
@@ -526,10 +526,8 @@ NB_MODULE(osdi_shim_nb, m) {
             names.push_back(entry.first.c_str());
             values.push_back(entry.second);
         }
-        if (!artifact_abi.empty()) {
-            if (version != 5u)
-                throw nb::value_error("Current artifact ABI requires OSDI 0.5");
-            auto meta = bosdi_load_osdi_current(path.c_str(), artifact_abi.c_str(), 0, temperature, analysis, names.data(), values.data(), names.size());
+        if (version == 5u) {
+            auto meta = bosdi_load_osdi_current(path.c_str(), BOSDI_CURRENT_OSDI_ABI_TAG, 0, temperature, analysis, names.data(), values.data(), names.size());
             if (meta.success) {
                 try {
                     for (uint32_t parameter = 0; parameter < meta.num_params; ++parameter) {
@@ -547,7 +545,7 @@ NB_MODULE(osdi_shim_nb, m) {
             return meta;
         }
         return load_osdi_library_with_simparams(path.c_str(), version, temperature, analysis, names.data(), values.data(), names.size());
-    }, nb::arg("path"), nb::arg("version") = 4u, nb::arg("temperature") = 300.0, nb::arg("analysis") = 1u, nb::arg("simparams") = std::map<std::string, double>{}, nb::arg("artifact_abi") = "");
+    }, nb::arg("path"), nb::arg("version") = 4u, nb::arg("temperature") = 300.0, nb::arg("analysis") = 1u, nb::arg("simparams") = std::map<std::string, double>{});
 
     m.def("batched_osdi_eval", []() {
         return nb::capsule((void*)&OsdiEvalCpu, "xla._CUSTOM_CALL_TARGET");
