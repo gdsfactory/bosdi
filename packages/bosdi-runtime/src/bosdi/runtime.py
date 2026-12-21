@@ -21,7 +21,7 @@ def runtime_library_path() -> Path:
     path = Path(__file__).resolve().with_name(name)
     if not path.is_file():
         raise FileNotFoundError(
-            f"BOSDI native runtime is missing: {path}; install a built BOSDI wheel"
+            f"BOSDI native runtime is missing: {path}; install a built bosdi-runtime wheel"
         )
     return path
 

@@ -1,0 +1,115 @@
+{
+  "base_commit": "387ed025f054a66ecef3a231eeb9a0e1fd5eb704",
+  "build_commands": [
+    "uv build packages/bosdi-runtime --out-dir dist",
+    "SETUPTOOLS_SCM_PRETEND_VERSION_FOR_BOSDI=0.1.13 uv build --python 3.12 --out-dir dist"
+  ],
+  "checks": [
+    {
+      "command": "uv run --no-project --python 3.12 python scripts/smoke_wheel.py --install-from dist --native-only",
+      "result": "pass: ordinary pip resolution; no numerical Python dependencies; native C executable load; exclusive runtime ownership; pip check"
+    },
+    {
+      "command": "uv run --no-project --python 3.12 python scripts/smoke_wheel.py --install-from dist",
+      "result": "pass: ordinary pip resolution, retained imports, checked symbols and adapter/runtime ownership"
+    },
+    {
+      "command": "python scripts/release.py v0.1.13 --dist dist",
+      "result": "all two wheels and two sdists validated"
+    },
+    {
+      "command": "python -m pytest tests/test_release.py -q",
+      "result": "19 passed"
+    },
+    {
+      "command": "pre-commit run --all-files",
+      "result": "pass after formatting; rerun before commit"
+    },
+    {
+      "command": "scripts/check_ownership.py --full after bosdi 0.1.12 uninstall and 0.1.13 wheel installation",
+      "result": "pass; pip check passed; runtime files retained after adapter removal"
+    }
+  ],
+  "date": "2026-12-22",
+  "distributions": {
+    "bosdi-0.1.13-cp312-cp312-linux_x86_64.whl": "f8e510ec4c7242c489816bd4c5ae08c6d3f587b944591edaf5eb10a571c5af4e",
+    "bosdi-0.1.13.tar.gz": "3777180980f3fbdba2fcaf71ade09c86d67b9d81dbe9cbf1436e8ff939044533",
+    "bosdi_runtime-0.1.13-py3-none-linux_x86_64.whl": "9bf80c62283b96d6842198829323ca05b5e8e6b3342b659e2cb93ce859944b15",
+    "bosdi_runtime-0.1.13.tar.gz": "815a665ce0c6c4c772ed0501db9d50dd0becdf4b7752444c030df5331982808b"
+  },
+  "independent_simplify_review": {
+    "fixed": [
+      "pip ownership migration documented and approved by user",
+      "BOSDI namespace packaging supports editable/source imports",
+      "routing samples defer optional imports and give installation guidance",
+      "runtime ownership checked by wheel smoke; unused adapter packaging branches removed"
+    ],
+    "result": "no remaining concrete blockers after fixes",
+    "reviewer": "separate simplify_review agent"
+  },
+  "jax_qualification": {
+    "abi": "explicit version=\"0.5\"",
+    "expected_conductance": [
+      [0.02, -0.02],
+      [-0.02, 0.02]
+    ],
+    "expected_current": [[0.02, -0.02]],
+    "jax_version": "0.7.2",
+    "model": "GPDK electronics/resistor.osdi",
+    "model_sha256": "4028f6763f81a9bdf203f6f3d679d8d1ec92536e587e4bec0f9446870760a457",
+    "parameter": {
+      "resistance_ohm": 50.0
+    },
+    "python": "3.12",
+    "result": "JAX JIT stateless and retained evaluation passed for DC/AC/transient; zero charge and capacitance",
+    "simparams": {
+      "gmin": 1e-12
+    },
+    "temperature_kelvin": 310,
+    "voltage": [[1.0, 0.0]]
+  },
+  "migration": {
+    "approved_sequence": [
+      "python -m pip uninstall bosdi",
+      "python -m pip install bosdi==0.1.13",
+      "python -m pip check"
+    ],
+    "direct_monolith_upgrade": "unsupported due to pip ownership-transfer order; use documented one-time sequence"
+  },
+  "native_acceptance": {
+    "assertions": [
+      "DC divider output 0.75 V",
+      "optical references [0.25, 50.0] with [0.25] and [50.0] source arrays",
+      "four full-complex SP columns at 1.5, 1.55, 1.6 micrometres",
+      "all selected backend routes explicitly bosdi",
+      "canonical osdi-0.5; historical layouts and source-suffixed ABI tags rejected"
+    ],
+    "checkout": "/home/cdaunt/.codex/worktrees/circuitsim-rename-main/gdsf",
+    "circulox_commit": "88a6b134f78a8cff96d4b7d810670aa4189ea453",
+    "command": "GDSF_BUNDLED_MODEL_PACK_MANIFEST=<installed manifest> GDSF_TEST_MODEL_PACK_SHA256=<manifest pin> GDSF_TEST_BOSDI_LIBRARY=<installed runtime> GDSF_TEST_BOSDI_SHA256=<runtime pin> cargo test --locked -p gdsf-plus-sdk --test cohort_provider -- --ignored --nocapture",
+    "facade": "circulox::osdi_pack::TrustedModelPacks; compile; workspace(Solver::Dense).dc; optical_sp(OpticalSpSweep)",
+    "gdsf_commit": "f058243904a35a8a833b47d2d4b2d130c730cb85",
+    "manifest_sha256": "d6ee418c7d7ac4c2ac611c274816213ac46ddca27226814aeaf8506ca315836e",
+    "model_pack_id": "gpdk-generic-models",
+    "model_pack_version": "0.2.0",
+    "provider": "bosdi",
+    "result": "1 passed; 0 failed; 0 ignored",
+    "runtime_abi": 1,
+    "runtime_capabilities": 479,
+    "runtime_sha256": "eb7bd425a2f4fc2c18f48757f7d79974a14e3e8cdc3fe12230eca8312ee312f7",
+    "transport": "native Rust in-process, explicitly selected hash-pinned shared library"
+  },
+  "platform": "Linux x86_64; CPython 3.12.14",
+  "published": false,
+  "remaining_gates": [
+    "Cross-platform CI (macOS and Windows) and manylinux repair/release workflow execution",
+    "Publish matching companions in documented order only with separate authorization",
+    "No full-catalog or browser numerical qualification claimed"
+  ],
+  "source_integrity": "Checked Rust source and Cargo.lock unchanged; full adapter retains its supported JAX/JAXlib >=0.7,<0.8 bounds; no JAX bounds weakened.",
+  "timezone": "Europe/Stockholm",
+  "versions": {
+    "bosdi": "0.1.13",
+    "bosdi-runtime": "0.1.13"
+  }
+}

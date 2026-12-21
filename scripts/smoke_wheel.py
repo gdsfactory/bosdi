@@ -25,7 +25,8 @@ def main():
     args = parser.parse_args()
     model = args.model.resolve() if args.model else None
     if args.install_from:
-        wheels = list(args.install_from.glob("*.whl"))
+        distribution = "bosdi_runtime" if args.native_only else "bosdi"
+        wheels = list(args.install_from.glob(f"{distribution}-*.whl"))
         if len(wheels) != 1:
             raise ValueError(f"Expected one wheel, found {len(wheels)}")
         with tempfile.TemporaryDirectory() as directory:
@@ -40,8 +41,8 @@ def main():
                     "-m",
                     "pip",
                     "install",
-                    "--ignore-installed",
-                    *(["--no-deps"] if args.native_only else []),
+                    "--find-links",
+                    str(args.install_from.resolve()),
                     str(wheels[0].resolve()),
                 ],
                 check=True,
@@ -89,7 +90,25 @@ def main():
         f"Installed runtime: {library}; sha256={hashlib.sha256(library.read_bytes()).hexdigest()}"
     )
 
+    subprocess.run(
+        [
+            sys.executable,
+            "-I",
+            str(Path(__file__).with_name("check_ownership.py")),
+            *([] if args.native_only else ["--full"]),
+        ],
+        check=True,
+    )
     if args.native_only:
+        forbidden = {"jax", "jaxlib", "equinox", "sax", "circulax"}
+        installed = {
+            d.metadata["Name"].lower() for d in importlib.metadata.distributions()
+        }
+        if forbidden & installed or forbidden & sys.modules.keys():
+            raise AssertionError(
+                "Runtime-only installation acquired numerical Python dependencies"
+            )
+        subprocess.run([sys.executable, "-m", "pip", "check"], check=True)
         return
 
     import bosdi
@@ -100,7 +119,12 @@ def main():
 
     if __version__ != importlib.metadata.version("bosdi"):
         raise AssertionError("Installed package and generated versions differ")
-    for module in (bosdi, osdi_jax, osdi_shim_nb):
+    for path in bosdi.__path__:
+        if not Path(path).resolve().is_relative_to(Path(sys.prefix).resolve()):
+            raise AssertionError(
+                f"BOSDI namespace came from outside installation: {path}"
+            )
+    for module in (osdi_jax, osdi_shim_nb):
         if (
             not Path(module.__file__)
             .resolve()

@@ -47,11 +47,25 @@ jobs:
           ref: ${{ inputs.release_tag && format('refs/tags/{0}', inputs.release_tag) || github.ref }}
           fetch-depth: 0
 
+      - name: Build the independent runtime wheel first
+        uses: pypa/cibuildwheel@v2.22
+        with:
+          package-dir: packages/bosdi-runtime
+        env:
+          CIBW_BUILD: "cp312-manylinux_x86_64"
+
       - uses: pypa/cibuildwheel@v2.22
         env:
+          CIBW_BEFORE_TEST: "pip install --find-links /project/wheelhouse bosdi-runtime==${{ needs.validate-tag.outputs.version }}"
           CIBW_ENVIRONMENT_PASS_LINUX: SETUPTOOLS_SCM_PRETEND_VERSION_FOR_BOSDI
           CIBW_BUILD: "cp312-manylinux_x86_64 cp313-manylinux_x86_64"
           CIBW_TEST_COMMAND: "python {project}/scripts/smoke_wheel.py"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check the runtime-only installed wheel with normal dependencies
+        run: python scripts/smoke_wheel.py --install-from wheelhouse --native-only
 
       - uses: actions/upload-artifact@v4
         with:
@@ -130,6 +144,9 @@ jobs:
       - name: Build wheel
         run: pixi run -e ${{ matrix.python-env }} wheel
 
+      - name: Check installed runtime wheel
+        run: pixi run -e ${{ matrix.python-env }} python scripts/smoke_wheel.py --install-from dist --native-only
+
       - name: Check installed wheel
         run: pixi run -e ${{ matrix.python-env }} python scripts/smoke_wheel.py --install-from dist
 
@@ -176,6 +193,9 @@ jobs:
 
       - name: Build wheel
         run: pixi run -e ${{ matrix.python-env }} wheel
+
+      - name: Check installed runtime wheel
+        run: pixi run -e ${{ matrix.python-env }} python scripts/smoke_wheel.py --install-from dist --native-only
 
       - name: Check installed wheel
         run: pixi run -e ${{ matrix.python-env }} python scripts/smoke_wheel.py --install-from dist --model tests/compiled_osdi/resistor_va.osdi
@@ -256,11 +276,32 @@ jobs:
           python scripts/release.py "$RELEASE_TAG" --dist dist
           python -m twine check --strict dist/*
 
+      - name: Separate runtime and adapter artifacts in publication order
+        run: |
+          mkdir runtime-dist adapter-dist
+          cp dist/bosdi_runtime-* runtime-dist/
+          cp dist/bosdi-[0-9]* adapter-dist/
+
+      - name: Publish runtime to TestPyPI
+        if: needs.validate-tag.outputs.prerelease == 'true'
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: runtime-dist/
+          repository-url: https://test.pypi.org/legacy/
+          skip-existing: true
+
+      - name: Publish runtime to PyPI
+        if: needs.validate-tag.outputs.prerelease == 'false'
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: runtime-dist/
+          skip-existing: true
+
       - name: Publish to TestPyPI
         if: needs.validate-tag.outputs.prerelease == 'true'
         uses: pypa/gh-action-pypi-publish@release/v1
         with:
-          packages-dir: dist/
+          packages-dir: adapter-dist/
           repository-url: https://test.pypi.org/legacy/
           skip-existing: true
 
@@ -268,7 +309,7 @@ jobs:
         if: needs.validate-tag.outputs.prerelease == 'false'
         uses: pypa/gh-action-pypi-publish@release/v1
         with:
-          packages-dir: dist/
+          packages-dir: adapter-dist/
           skip-existing: true
 
       - name: Create or update GitHub Release
