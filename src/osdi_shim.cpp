@@ -526,6 +526,24 @@ NB_MODULE(osdi_shim_nb, m) {
             names.push_back(entry.first.c_str());
             values.push_back(entry.second);
         }
+        if (version == 5u) {
+            auto meta = bosdi_load_osdi_current(path.c_str(), BOSDI_CURRENT_OSDI_ABI_TAG, 0, temperature, analysis, names.data(), values.data(), names.size());
+            if (meta.success) {
+                try {
+                    for (uint32_t parameter = 0; parameter < meta.num_params; ++parameter) {
+                        BosdiParameterMetadata info{};
+                        if (bosdi_model_parameter(meta.model_id, parameter, &info) != 0)
+                            throw nb::value_error("Could not inspect current model parameters");
+                        if (info.len != 0)
+                            throw nb::value_error("Python scalar loader does not support parameter arrays; use the checked native parameter API");
+                    }
+                } catch (...) {
+                    bosdi_free_model(meta.model_id);
+                    throw;
+                }
+            }
+            return meta;
+        }
         return load_osdi_library_with_simparams(path.c_str(), version, temperature, analysis, names.data(), values.data(), names.size());
     }, nb::arg("path"), nb::arg("version") = 4u, nb::arg("temperature") = 300.0, nb::arg("analysis") = 1u, nb::arg("simparams") = std::map<std::string, double>{});
 

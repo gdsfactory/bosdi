@@ -1,9 +1,5 @@
 /* Synthetic embedder contract fixture based on osdi_0_5.c. */
-#ifdef BOSDI_CURRENT_FIXTURE
 #include "../../include/osdi_current.h"
-#else
-#include "osdi_0_5.h"
-#endif
 #include <stddef.h>
 
 typedef struct { double c; } Model;
@@ -99,11 +95,7 @@ static void reactive_jacobian(void *i, void *m, double *dst) {
     double c = CAP(m);
     dst[0] = c; dst[1] = -c; dst[2] = -c; dst[3] = c;
 }
-#ifdef BOSDI_CURRENT_FIXTURE
 static const char *const r_names[] = {"r"}, *const c_names[] = {"c"};
-#else
-static char *r_names[] = {"r"}, *c_names[] = {"c"};
-#endif
 static OsdiParamOpvar params[] = {
     {.name=r_names, .flags=PARA_KIND_INST | PARA_TY_REAL},
     {.name=c_names, .flags=PARA_KIND_MODEL | PARA_TY_REAL},
@@ -154,7 +146,7 @@ OsdiDescriptor OSDI_DESCRIPTORS[] = {{
 #endif
     .num_reactive_jacobian_entries=4,
     .write_jacobian_array_resist=jacobian, .write_jacobian_array_react=reactive_jacobian,
-    .module_flags=0,
+    .module_flags=0, .bound_step_offset=UINT32_MAX, .discontinuity_offset=UINT32_MAX,
 #ifdef DELAY_FIXTURE
     .absdelay_count=1,.absdelays=delays,
 #else

@@ -455,7 +455,7 @@ pub extern "C" fn load_osdi_library_with_simparams(
     path_ptr: *const c_char, version: u32, temperature: f64, analysis: u32,
     names: *const *const c_char, values: *const f64, count: usize,
 ) -> ModelMetadata {
-    load_selected(path_ptr, version, temperature, analysis, names, values, count, if version == 4 { abi::Adapter::Legacy04 } else { abi::Adapter::Legacy05 }, 0)
+    load_selected(path_ptr, version, temperature, analysis, names, values, count, if version == 4 { abi::Adapter::Legacy04 } else { abi::Adapter::Current }, 0)
 }
 
 /// The caller checks approved manifest/artifact hashes before asserting this tag.

@@ -1,8 +1,6 @@
-"""Exercise the experimental 0.5 header independently of an OpenVAF install.
+"""Exercise the current 0.5 header and reject historical 0.5 layouts.
 
-Header copied (with whitespace normalized) from cdaunt/OpenVAF mb-experimental at
-c63c4872ffb95e651f11311b0221f7e6f8121d16, openvaf/osdi/header/osdi_0_5.h.
-Set BOSDI_OPENVAF_05 to also test a local experimental compiler.
+Set BOSDI_OPENVAF_CURRENT to also test the current OpenVAF compiler.
 """
 
 import ctypes
@@ -51,9 +49,9 @@ def binary(request, tmp_path_factory):
             capture_output=True,
         )
     else:
-        compiler = os.environ.get("BOSDI_OPENVAF_05")
+        compiler = os.environ.get("BOSDI_OPENVAF_CURRENT")
         if not compiler:
-            pytest.skip("Set BOSDI_OPENVAF_05 to an experimental OpenVAF compiler")
+            pytest.skip("Set BOSDI_OPENVAF_CURRENT to a current OpenVAF compiler")
         source = root / "rc.va"
         source.write_text("""`include "disciplines.vams"
 module rc(p, n);
@@ -154,3 +152,28 @@ def test_defaults_and_variants(binary):
 def test_wrong_version_rejected(binary):
     with pytest.raises(RuntimeError, match=r"binary exports ABI 0.5, requested 0.4"):
         load_osdi_model(str(binary), version="0.4")
+
+
+def test_historical_05_layout_rejected(tmp_path):
+    compiler = shutil.which("cc")
+    if compiler is None:
+        pytest.skip("C compiler not installed")
+    tests = Path(__file__).parent
+    target = tmp_path / "legacy.osdi"
+    subprocess.run(
+        [
+            compiler,
+            "-std=c11",
+            "-shared",
+            "-fPIC",
+            "-DBOSDI_LEGACY_05_FIXTURE",
+            f"-I{tests / 'headers'}",
+            str(tests / "fixtures/osdi_0_5.c"),
+            "-o",
+            str(target),
+        ],
+        check=True,
+        capture_output=True,
+    )
+    with pytest.raises(RuntimeError, match="incompatible descriptor"):
+        load_osdi_model(str(target), version="0.5")

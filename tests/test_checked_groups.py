@@ -175,10 +175,12 @@ class Group:
 
 @pytest.fixture(scope="module")
 def compiled_delays(tmp_path_factory):
-    requested = os.environ.get("BOSDI_OPENVAF_05")
+    requested = os.environ.get("BOSDI_OPENVAF_CURRENT") or os.environ.get(
+        "BOSDI_OPENVAF_05"
+    )
     compiler = requested or shutil.which("openvaf-r")
     if not compiler:
-        pytest.skip("BOSDI_OPENVAF_05 / openvaf-r required")
+        pytest.skip("BOSDI_OPENVAF_CURRENT / openvaf-r required")
     dest = tmp_path_factory.mktemp("checked-delays")
     probe = subprocess.run(
         [
@@ -192,12 +194,12 @@ def compiled_delays(tmp_path_factory):
     if probe.returncode != 0:
         if requested:
             pytest.fail(probe.stderr.decode(errors="replace"))
-        pytest.skip("OSDI 0.5 absdelay compiler required; set BOSDI_OPENVAF_05")
+        pytest.skip("OSDI 0.5 absdelay compiler required; set BOSDI_OPENVAF_CURRENT")
     artifact = ct.CDLL(str(dest / "probe.osdi"))
     if ct.c_uint32.in_dll(artifact, "OSDI_VERSION_MINOR").value != 5:
         if requested:
             pytest.fail("Explicit delay compiler must emit OSDI 0.5")
-        pytest.skip("OSDI 0.5 compiler required; set BOSDI_OPENVAF_05")
+        pytest.skip("OSDI 0.5 compiler required; set BOSDI_OPENVAF_CURRENT")
     for src in (ROOT / "devices/delays").glob("*.va"):
         subprocess.run(
             [compiler, str(src), "-o", str(dest / (src.stem + ".osdi"))],
@@ -449,11 +451,7 @@ def synthetic_delay(tmp_path):
 def test_unsupported_delay_layout(synthetic_delay, flags):
     n = Native()
     md = n.load(str(synthetic_delay(flags)).encode(), 5, 300, 0)
-    assert md.success  # legacy registration semantics preserved
-    count = SIZE()
-    query = n.function("bosdi_model_delays", ct.c_int, ct.c_uint32, PTR, SIZE, PTR)
-    assert query(md.id, None, 0, ct.byref(count)) == -7
-    assert n.function("bosdi_free_model", ct.c_bool, ct.c_uint32)(md.id)
+    assert not md.success  # current 0.5 validates delay layout at registration
 
 
 def test_raw_nonfinite_td_and_setup_storage(synthetic_delay):

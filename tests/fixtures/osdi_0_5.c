@@ -1,5 +1,9 @@
-/* ABI fixture for the mb-experimental osdi_0_5.h. */
+/* Current 0.5 fixture, with an explicit historical rejection variant. */
+#ifdef BOSDI_LEGACY_05_FIXTURE
 #include "osdi_0_5.h"
+#else
+#include "../../include/osdi_current.h"
+#endif
 #include <stddef.h>
 
 /* All offsets consumed by AbiLayout, independently checked by the C compiler. */
@@ -29,7 +33,11 @@ OFFSET(setup_instance, 144);
 OFFSET(eval, 152);
 OFFSET(given_flag_model, 240);
 OFFSET(given_flag_instance, 248);
+#ifdef BOSDI_LEGACY_05_FIXTURE
 _Static_assert(sizeof(OsdiSimInfo) == 72, "OsdiSimInfo");
+#else
+_Static_assert(sizeof(OsdiSimInfo) == 80, "OsdiSimInfo");
+#endif
 _Static_assert(offsetof(OsdiSimInfo, prev_solve) == 40, "prev_solve");
 _Static_assert(offsetof(OsdiSimInfo, flags) == 64, "flags");
 _Static_assert(sizeof(OsdiParamOpvar) == 40, "OsdiParamOpvar");
@@ -86,7 +94,11 @@ static void reactive_jacobian(void *i, void *m, double *dst) {
     double c = ((Model *)m)->c;
     dst[0] = c; dst[1] = -c; dst[2] = -c; dst[3] = c;
 }
+#ifdef BOSDI_LEGACY_05_FIXTURE
 static char *r_names[] = {"r"}, *c_names[] = {"c"};
+#else
+static const char *const r_names[] = {"r"}, *const c_names[] = {"c"};
+#endif
 static OsdiParamOpvar params[] = {
     {.name=r_names, .flags=PARA_KIND_INST | PARA_TY_REAL},
     {.name=c_names, .flags=PARA_KIND_MODEL | PARA_TY_REAL},
@@ -108,4 +120,7 @@ OsdiDescriptor OSDI_DESCRIPTORS[] = {{
     .num_resistive_jacobian_entries=4, .num_reactive_jacobian_entries=4,
     .write_jacobian_array_resist=jacobian, .write_jacobian_array_react=reactive_jacobian,
     .module_flags=0, .absdelay_count=0, .absdelays=NULL,
+#ifndef BOSDI_LEGACY_05_FIXTURE
+    .bound_step_offset=UINT32_MAX, .discontinuity_offset=UINT32_MAX,
+#endif
 }};
