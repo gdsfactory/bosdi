@@ -19,7 +19,7 @@ jobs:
         run: |
           sudo apt-get install -y llvm-18-dev llvm-18 clang-18 libclang-18-dev
           sudo ln -sf /usr/bin/llvm-lib-18 /usr/bin/llvm-lib
-      - run: pixi run install-openvaf
+      - uses: ./.github/actions/install-openvaf
       - run: pixi run build
       - run: pixi run test
       - run: pixi run wheel
@@ -39,9 +39,7 @@ jobs:
       - uses: ilammy/msvc-dev-cmd@v1
       - uses: prefix-dev/setup-pixi@v0.8.1
 
-      - name: Build openvaf-r from fork
-        shell: pwsh
-        run: ./.github/scripts/install-openvaf-windows.ps1
+      - uses: ./.github/actions/install-openvaf
 
       - run: pixi run build
 

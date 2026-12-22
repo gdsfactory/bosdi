@@ -19,7 +19,7 @@ _nanobind_src/
 __pycache__/
 *.pyc
 *.so
-src/*.egg-info/*
+**/*.egg-info/
 *.conda
 
 #vscode

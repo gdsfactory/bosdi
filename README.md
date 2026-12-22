@@ -288,3 +288,39 @@ retains its legacy adapter. Version `"0.5"` now rejects historical 0.5 layouts; 
 
 Fixed-size real OSDI parameter arrays use the checked [length-aware parameter transport](docs/parameter-arrays.md), with
 complete per-lane overrides, compiler defaults and transactional staged rebinding.
+
+## Runtime-only installation
+
+`pip install bosdi-runtime==0.1.13` installs the checked native library and standard-library-only `bosdi.runtime`
+discovery without JAX. The full `bosdi` adapter retains its existing JAX APIs and depends on this exact runtime. The
+runtime owns `bosdi/runtime.py` and the shared library; the adapter owns `bosdi.va`, `bosdi.circulax`, `_version`, the
+top-level `osdi_*` modules and its FFI extension. Every installed file has one owner.
+
+The runtime project is `packages/bosdi-runtime`. Its wheel is Python ABI independent and platform-specific; its sdist
+includes the shared Rust source, Cargo lock and C headers, and builds without JAX or nanobind. The full adapter still
+builds against its supported JAX headers. The Pixi wheel/sdist tasks build both projects. Release validation requires
+matching versions and disjoint ownership; publish the runtime before the full adapter. No packages are published by
+local build commands.
+
+Run `python scripts/smoke_wheel.py --install-from dist --native-only` to check a clean runtime-only environment with
+normal dependency resolution and native C loading. Omit `--native-only` to check the full adapter. Keep standalone
+runtime installs alive for the lifetime of in-process native consumers and record the discovered library's SHA-256 with
+provider provenance.
+
+`bosdi` is a namespace package shared by the two distributions; neither owns a package initializer. This also preserves
+source/editable adapter development.
+
+### One-time ownership migration
+
+For versions through 0.1.12, first remove the old monolithic `bosdi` wheel, then install the split cohort:
+
+```sh
+python -m pip uninstall bosdi
+python -m pip install bosdi==0.1.13
+python -m pip check
+```
+
+A direct pip upgrade across this boundary can install runtime before removing the old owner, deleting the transferred
+discovery/library files. After the split, normal upgrades and removing the full adapter retain runtime ownership. This
+migration does not remove JAX dependencies or change numerical adapter bounds. Use a fresh environment for a
+runtime-only installation.

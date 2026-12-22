@@ -1,0 +1,21 @@
+[project]
+name = "bosdi-runtime"
+version = "0.1.13"
+description = "Checked BOSDI native runtime and standard-library-only discovery"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+dependencies = []
+
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.cibuildwheel]
+build = "cp312-manylinux_x86_64"
+test-command = "python -I -c \"from bosdi.runtime import runtime_library_path; assert runtime_library_path().is_file()\""
+
+[tool.cibuildwheel.linux]
+manylinux-x86_64-image = "manylinux_2_28"
+before-all = "curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y"
+environment = { PATH = "/root/.cargo/bin:$PATH" }

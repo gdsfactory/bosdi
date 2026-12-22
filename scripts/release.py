@@ -23,11 +23,12 @@ def release_version(tag: str) -> Version:
 
 
 def validate_dist(directory: Path, version: Version) -> None:
-    files = sorted(directory.iterdir())
+    files = sorted(p for p in directory.iterdir() if not p.name.startswith("."))
     if not any(p.suffix == ".whl" for p in files) or not any(
         p.name.endswith(".tar.gz") for p in files
     ):
         raise ValueError("Release must contain both wheels and an sdist")
+    seen = set()
     for path in files:
         if path.suffix == ".whl":
             name, file_version, _, tags = parse_wheel_filename(path.name)
@@ -47,14 +48,25 @@ def validate_dist(directory: Path, version: Version) -> None:
                     runtime = "bosdi/libbosdi.so"
                 else:
                     raise ValueError(f"Unsupported native wheel platform: {platforms}")
-                if archive.namelist().count(runtime) != 1 or not archive.read(runtime):
+                if name == "bosdi-runtime" and (
+                    archive.namelist().count(runtime) != 1 or not archive.read(runtime)
+                ):
                     raise ValueError(
                         f"Missing independent native runtime in {path.name}: {runtime}"
                     )
-                if "bosdi/runtime.py" not in archive.namelist():
+                if (
+                    name == "bosdi-runtime"
+                    and "bosdi/runtime.py" not in archive.namelist()
+                ):
                     raise ValueError(
                         f"Missing installed runtime discovery in {path.name}"
                     )
+
+                if name == "bosdi" and any(
+                    entry in archive.namelist()
+                    for entry in (runtime, "bosdi/runtime.py", "bosdi/__init__.py")
+                ):
+                    raise ValueError(f"Adapter overlaps runtime ownership: {path.name}")
 
         elif path.name.endswith(".tar.gz"):
             name, file_version = parse_sdist_filename(path.name)
@@ -77,11 +89,30 @@ def validate_dist(directory: Path, version: Version) -> None:
         else:
             raise ValueError(f"Unexpected release artifact: {path.name}")
         headers = BytesParser().parsebytes(metadata)
-        if name != "bosdi" or headers["Name"] != "bosdi":
+        if (
+            name not in {"bosdi", "bosdi-runtime"}
+            or headers["Name"].replace("_", "-") != name
+        ):
             raise ValueError(f"Unexpected package name in {path.name}")
         if file_version != version or Version(headers["Version"]) != version:
             raise ValueError(f"{path.name} does not match release version {version}")
+        if name == "bosdi-runtime" and headers.get_all("Requires-Dist", []):
+            raise ValueError("Runtime must have no Python runtime dependencies")
+        if name == "bosdi" and f"bosdi-runtime=={version}" not in [
+            requirement.replace(" ", "")
+            for requirement in headers.get_all("Requires-Dist", [])
+        ]:
+            raise ValueError("Adapter must depend on the exact matching runtime")
+        seen.add((name, "wheel" if path.suffix == ".whl" else "sdist"))
         print(f"Validated {path.name}")
+    if seen != {
+        (name, kind)
+        for name in ("bosdi", "bosdi-runtime")
+        for kind in ("wheel", "sdist")
+    }:
+        raise ValueError(
+            "Release requires wheels and sdists for both bosdi and bosdi-runtime"
+        )
 
 
 def main() -> None:
