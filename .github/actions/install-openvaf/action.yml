@@ -1,0 +1,29 @@
+name: Install OpenVAF
+description: Install the pinned upstream OSDI 0.5 compiler download
+runs:
+  using: composite
+  steps:
+    - name: Install Linux compiler
+      if: runner.os == 'Linux'
+      shell: bash
+      run: |
+        mkdir -p "$RUNNER_TEMP/openvaf"
+        curl --fail --location --retry 3 'https://fides.fe.uni-lj.si/openvaf/download/openvaf-reloaded-osdi_0.5_20261222-linux_x64.tar.gz' -o "$RUNNER_TEMP/openvaf.tar.gz"
+        echo "cf9ce148e1b5a5b5bbee6fdfac42a272284cc048f4b4dc4789eba953f3d8c7a3  $RUNNER_TEMP/openvaf.tar.gz" | sha256sum --check
+        tar -xzf "$RUNNER_TEMP/openvaf.tar.gz" -C "$RUNNER_TEMP/openvaf"
+        echo "$RUNNER_TEMP/openvaf" >> "$GITHUB_PATH"
+        "$RUNNER_TEMP/openvaf/openvaf-r" --version
+    - name: Install Windows compiler
+      if: runner.os == 'Windows'
+      shell: pwsh
+      run: |
+        $archive = Join-Path $env:RUNNER_TEMP 'openvaf.zip'
+        $destination = Join-Path $env:RUNNER_TEMP 'openvaf'
+        Invoke-WebRequest -Uri 'https://fides.fe.uni-lj.si/openvaf/download/openvaf-reloaded-osdi_0.5_20261222-win_x64.zip' -OutFile $archive
+        if ((Get-FileHash $archive -Algorithm SHA256).Hash -ne '3fe0844debc4b8e239336a210a80396882b087cd5715f82241ed4c0785ff5f0e') {
+          throw 'OpenVAF archive SHA-256 mismatch'
+        }
+        Expand-Archive $archive -DestinationPath $destination -Force
+        $destination | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+        & "$destination/openvaf-r.exe" --version
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

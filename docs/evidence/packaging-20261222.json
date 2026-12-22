@@ -44,6 +44,22 @@
       "result": "557 passed; 146 skipped before the development-version ownership-check assertion; checker fix tested separately and CI rerun pending"
     }
   ],
+  "ci_compiler_update": {
+    "archives": {
+      "openvaf-reloaded-osdi_0.5_20261222-linux_x64.tar.gz": "cf9ce148e1b5a5b5bbee6fdfac42a272284cc048f4b4dc4789eba953f3d8c7a3",
+      "openvaf-reloaded-osdi_0.5_20261222-win_x64.zip": "3fe0844debc4b8e239336a210a80396882b087cd5715f82241ed4c0785ff5f0e"
+    },
+    "checks": [
+      "Both exact upstream archives downloaded and SHA-256 verified",
+      "Linux binary --version and fresh resistor fixture compilation passed"
+    ],
+    "previous_ci": "https://github.com/gdsfactory/bosdi/actions/runs/51078814066",
+    "previous_ci_result": "Linux passed including installed ownership and Circulax integration; Windows stopped before build on HTTP 404 for the old compiler archive; updated CI pending",
+    "release": "osdi_0.5_20261222",
+    "reported_linux_version": "OpenVAF-Reloaded osdi_0.5_20261222-0-g1b6858d4",
+    "scope": "CI fixture compiler only; existing qualified GPDK artifacts, hashes and recorded compiler provenance unchanged",
+    "upstream": "https://fides.fe.uni-lj.si/openvaf/download/"
+  },
   "date": "2026-12-22",
   "distributions": {
     "bosdi-0.1.13-cp312-cp312-linux_x86_64.whl": "f8e510ec4c7242c489816bd4c5ae08c6d3f587b944591edaf5eb10a571c5af4e",
