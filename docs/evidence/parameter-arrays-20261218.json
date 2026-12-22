@@ -50,10 +50,11 @@
     "independent_simplify_review": "two focused findings applied and independently rechecked; no remaining blocker"
   },
   "remaining_gates": [
-    "Circulox array transport migration and installed-wheel BOSDI qualification",
+    "Downstream array transport migration and installed-wheel BOSDI qualification",
     "BOSDI installed-wheel packaging qualification",
     "other platforms/browser execution",
     "full legacy compiler-dependent suite",
     "full GPDK catalog numerical qualification and any source/catalog migration"
-  ]
+  ],
+  "_public_redaction": "Downstream identifiers and private source links redacted; numerical results unchanged. Original records retained privately."
 }

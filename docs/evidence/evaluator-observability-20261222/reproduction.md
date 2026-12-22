@@ -1,5 +1,9 @@
 # Reproduction
 
+Public copy: downstream project identifiers and private repository links have been redacted. Numerical measurements are
+unchanged. Original records are retained privately; generic downstream paths and commands are illustrative, not directly
+reproducible public dependencies.
+
 Use a new isolated checkout of this patch. Preserve original PR447 artifacts and receipts. All generated files go under
 `build/observability/`, which must not already exist when preparing. Commands below assume the repository's Pixi
 environment is active; otherwise prefix commands with `pixi run` using the local manifest. No compiler/model
@@ -10,7 +14,7 @@ optimization or numerical solver change is required.
 
 ```sh
 python scripts/observability/prepare.py \
-  --circulox-evidence /absolute/pr447/specs/evidence/bosdi-auto-20261222.json \
+  --downstream-evidence /absolute/pr447/specs/evidence/bosdi-auto-20261222.json \
   --executable /absolute/pr447/transient_benchmark \
   --resistor /absolute/resistor.osdi \
   --capacitor /absolute/capacitor.osdi \

@@ -86,14 +86,14 @@
     "extension_only_negative": "standalone dlopen expected exit 3: undefined symbol PyExc_ValueError"
   },
   "consumers": {
-    "circulox": {
+    "downstream": {
       "revision": "0a031f538f29b6e92ba9f72855d86823b3000698",
-      "pr": "https://github.com/doplaydo/gdsf-circuitsim/pull/429",
-      "source_export": "build/native-qualification/circulox-source",
+      "pr": "[private source omitted]",
+      "source_export": "build/native-qualification/downstream-source",
       "wheel": {
-        "gdsf_circuitsim-0.1.0a1-cp312-abi3-manylinux_2_35_x86_64.whl": "db3e21c6fc6b5175cbe3d008163e80f8260ed877f761a990d5b60baeafbbb07e"
+        "downstream-0.1.0a1-cp312-abi3-manylinux_2_35_x86_64.whl": "db3e21c6fc6b5175cbe3d008163e80f8260ed877f761a990d5b60baeafbbb07e"
       },
-      "extension": "/home/cdaunt/.codex/worktrees/c49b3839-5d9c-48ce-820c-db778adb040a/bosdi/build/native-qualification/venv/lib/python3.13/site-packages/gdsf_circuitsim/_native.abi3.so",
+      "extension": "/home/cdaunt/.codex/worktrees/c49b3839-5d9c-48ce-820c-db778adb040a/bosdi/build/native-qualification/venv/lib/python3.13/site-packages/downstream/_native.abi3.so",
       "extension_sha256": "efa69ac2638d438d3c24fcb3a5374d6a2c3b4a214d17b61e8163f6e033491954",
       "runner_sha256": "19aeb15977bacac17574a41fba83b7d1ad066daea8a52af47a7d465caace37ba",
       "fresh_installed_python": {
@@ -275,8 +275,8 @@
     "consumer_commands": [
       "BOSDI_TEST_RUNTIME=INSTALLED_LIBRARY V/venv/bin/python -m pytest --noconftest -o pythonpath=tests tests/test_parameter_arrays.py -ra",
       "V/venv/bin/python -m tools.port_reference_arrays --openvaf OV --photonics GPDK_PHOTONICS --output V/final-array-routes --bosdi-library INSTALLED_LIBRARY",
-      "cargo test --manifest-path V/circulox-source/Cargo.toml --locked -p gdsf-circuitsim --no-default-features --features osdi,rslab --test osdi_reference_arrays -- --include-ignored",
-      "cargo test --manifest-path V/circulox-source/Cargo.toml --locked -p gdsf-circuitsim-engine --features osdi --test osdi_parameter_arrays --test osdi_current_abi --test osdi_bound_step -- --include-ignored"
+      "cargo test --manifest-path V/downstream-source/Cargo.toml --locked -p downstream --no-default-features --features osdi,rslab --test osdi_reference_arrays -- --include-ignored",
+      "cargo test --manifest-path V/downstream-source/Cargo.toml --locked -p downstream-engine --features osdi --test osdi_parameter_arrays --test osdi_current_abi --test osdi_bound_step -- --include-ignored"
     ]
   },
   "logs": {
@@ -288,8 +288,8 @@
       "path": "build/native-qualification/sdist-wheel.log",
       "sha256": "0e440e8782a67ed22a1669f514ef1118493046eb60ad0347de20af1b4faf8029"
     },
-    "circulox-build.log": {
-      "path": "build/native-qualification/circulox-build.log",
+    "downstream-build.log": {
+      "path": "build/native-qualification/downstream-build.log",
       "sha256": "2230a482a2ba3d5d42dd105ced9fb7c8c23adb7c82667346e2d03a34d1d07b42"
     },
     "final-fresh-smoke.log": {
@@ -324,16 +324,16 @@
       "path": "build/native-qualification/rust-tests.log",
       "sha256": "562c043e200105b466e66e152416ea2af1592a6c0a75ea652e3eacb2307619aa"
     },
-    "final-circulox-array-routes.log": {
-      "path": "build/native-qualification/final-circulox-array-routes.log",
+    "final-downstream-array-routes.log": {
+      "path": "build/native-qualification/final-downstream-array-routes.log",
       "sha256": "083fe1dcc237df5ebcd086050e31b69081eda10b8743bc4fc8a275265335c5fd"
     },
-    "final-circulox-rust-public.log": {
-      "path": "build/native-qualification/final-circulox-rust-public.log",
+    "final-downstream-rust-public.log": {
+      "path": "build/native-qualification/final-downstream-rust-public.log",
       "sha256": "766a1dbddebcf1e32196d7c6b8c2cce034e6e18e61b59c0129b7223ce056f85b"
     },
-    "final-circulox-engine.log": {
-      "path": "build/native-qualification/final-circulox-engine.log",
+    "final-downstream-engine.log": {
+      "path": "build/native-qualification/final-downstream-engine.log",
       "sha256": "1d7c19165aca9f69a312e65cf344a362e37cc97724e71ab65c12140d78ac979c"
     },
     "final-dist-validation.log": {
@@ -375,9 +375,10 @@
   "release_steps": [
     "authorize and delegate commit workflow",
     "choose new canonical release version/tag, never replace v0.1.10",
-    "run release matrix, final repaired-wheel installed smoke/array and Circulox consumers on each promoted platform",
+    "run release matrix, final repaired-wheel installed smoke/array and Downstream consumers on each promoted platform",
     "record final source/package/installed-library hashes",
     "authorize publication separately",
     "authorize and requalify downstream pin promotion separately"
-  ]
+  ],
+  "_public_redaction": "Downstream identifiers and private source links redacted; numerical results unchanged. Original records retained privately."
 }

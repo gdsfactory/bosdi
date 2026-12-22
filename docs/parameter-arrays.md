@@ -1,5 +1,9 @@
 # Fixed-size real OSDI parameter arrays
 
+Public copy: downstream project identifiers and private repository links have been redacted. Numerical measurements are
+unchanged. Original records are retained privately; generic downstream paths and commands are illustrative, not directly
+reproducible public dependencies.
+
 BOSDI can initialize one real OSDI descriptor containing a fixed-size array, including a GPDK `port_references`
 parameter. Its elements remain contiguous provider storage; they are neither separate exposed parameters nor circuit
 nodes. Ordinary setup, delay-aware setup, and staged lane replacement share the same length-aware setup implementation.
@@ -136,10 +140,10 @@ An independent simplify review identified two fixes, both applied and independen
 legacy stateless full/residual calls before buffer access; report the lowest failing raw staged lane for unordered
 nonfinite assignments. No remaining blocker was found in that focused review.
 
-## Circulox consumer handoff
+## Downstream consumer handoff
 
 Read-only context was taken from branch `codex/osdi-port-reference-arrays` in
-`/home/cdaunt/.codex/worktrees/osdi-port-reference-arrays/circulox`, including its evidence JSON, `osdi_bosdi.rs` and
+`/home/cdaunt/.codex/worktrees/osdi-port-reference-arrays/downstream`, including its evidence JSON, `osdi_bosdi.rs` and
 `osdi_parameter_arrays.rs`. No files there were changed. Its installed-wheel scalar-native result (497 comparisons and
 15 expected rejections) is context, not BOSDI qualification.
 
@@ -149,12 +153,12 @@ To remove its BOSDI array rejection:
    artifact admission, capability 128, and all existing numerical/physical gates. Resolve bit 256 **and** the four new
    symbols. An old bridge without either must still reject arrays safely.
 1. Add matching `#[repr(C)]` assignment/batch/metadata records and function-pointer types to `osdi_bosdi.rs`. Query
-   descriptor flags/lengths and compare them with Circulox's native descriptor metadata. Keep descriptor count distinct
-   from total element count; never pass `metadata.params` as a flattened array-element stride.
+   descriptor flags/lengths and compare them with Downstream's native descriptor metadata. Keep descriptor count
+   distinct from total element count; never pass `metadata.params` as a flattened array-element stride.
 1. Replace array-rejecting admission and construction branches only when the new transport is available. Replace
    `pack_parameters` for this path: resolve existing scalar keys and element keys to descriptor ID/storage index,
    coalesce complete arrays, reject duplicate aliases or missing elements, and emit one assignment per descriptor per
-   call row into a bounded value buffer. Omitted arrays emit no assignment. Keep Circulox's finite/positive optical
+   call row into a bounded value buffer. Omitted arrays emit no assignment. Keep Downstream's finite/positive optical
    reference validation and host-side storage-index semantics.
 1. Use `bosdi_setup_batch_parameters_checked` for ordinary groups and `bosdi_setup_batch_parameters_delays_checked` for
    delay groups. Preserve coordinates, context options (including the existing delay-input-scope gate), callback and raw
@@ -166,7 +170,7 @@ To remove its BOSDI array rejection:
    setup/rebinding tests. Re-run the installed-wheel numerical/rejection qualification through BOSDI, including delay,
    nonlinear groups, F/Q/Jacobians and failed-update atomicity. This remains a consumer gate.
 
-Remaining gates: Circulox changes and its BOSDI installed-wheel qualification; packaging/installed-wheel tests of this
+Remaining gates: Downstream changes and its BOSDI installed-wheel qualification; packaging/installed-wheel tests of this
 BOSDI candidate; other hosts/platforms/browser execution; full legacy compiler-dependent suite; full GPDK catalog
 numerical admission and any source/catalog migration. No commit, push, merge, issue comment, release or default
 promotion has occurred or is authorized by this handoff.
