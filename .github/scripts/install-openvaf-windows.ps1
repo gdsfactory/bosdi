@@ -1,6 +1,7 @@
 param([string]$PixiEnvironment = "default")
 
 $ErrorActionPreference = "Stop"
+$ProgressPreference = "SilentlyContinue"
 
 # Use the full LLVM development archive: the installer omits libraries and
 # llvm-config required to build the same cdaunt/OpenVAF source used on Linux.
@@ -20,7 +21,7 @@ if ($LASTEXITCODE -ne 0) { throw "LLVM configuration check failed" }
 
 # This Pixi task builds https://github.com/cdaunt/OpenVAF with feature llvm18.
 # --force prevents a cached compiler from hiding a source/toolchain update.
-& pixi run -e $PixiEnvironment install-openvaf --force
+& pixi run -e $PixiEnvironment install-openvaf --force --rev 89a1f798c0768f30743ef7e9bf6cca6eebd24307
 if ($LASTEXITCODE -ne 0) { throw "Building the OpenVAF fork failed" }
 
 Join-Path $llvm "bin" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
