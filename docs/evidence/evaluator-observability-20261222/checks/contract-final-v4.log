@@ -1,0 +1,15 @@
+ WARN Encountered 1 warning while parsing the manifest:
+  ⚠ the `[system-requirements]` table is deprecated in favor of virtual
+  │ packages on `platforms`
+     ╭─[/home/cdaunt/code/bosdi/pyproject.toml:135:1]
+ 134 │     # The test-only VACASK wheels require these minimum runtime platforms.
+ 135 │ ╭─▶ [tool.pixi.feature.integration.system-requirements]
+ 136 │ │   macos = "14.0"
+ 137 │ ├─▶ libc = { family = "glibc", version = "2.34" }
+     · ╰──── declare these on the `platforms` entries instead
+ 138 │
+     ╰────
+  help: e.g. platforms = [{ platform = "linux-64", cuda = "12" }]
+
+..                                                                       [100%]
+2 passed in 0.24s

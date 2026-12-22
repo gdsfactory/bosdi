@@ -387,6 +387,34 @@ pub(super) unsafe fn evaluate_delays(
     user: usize,
     delays: usize,
 ) -> BosdiCallError {
+    evaluate_observed::<false>(
+        h,
+        m,
+        buffers,
+        context,
+        residual,
+        check_finite,
+        callback,
+        user,
+        delays,
+        0,
+        std::ptr::null_mut(),
+    )
+}
+
+pub(super) unsafe fn evaluate_observed<const OBSERVE: bool>(
+    h: &OsdiBatchHandle,
+    m: &LoadedOsdi,
+    buffers: BosdiBufferBinding,
+    context: BosdiEvalContext,
+    residual: bool,
+    check_finite: bool,
+    callback: LogCallback,
+    user: usize,
+    delays: usize,
+    flags: u64,
+    output: *mut observation::Receipt,
+) -> BosdiCallError {
     use std::sync::atomic::{AtomicBool, Ordering};
     // One cache line per participating worker avoids observer false sharing.
     #[repr(align(64))]
@@ -419,7 +447,12 @@ pub(super) unsafe fn evaluate_delays(
         }
         let workers = workers.as_slice();
         let parallel = config.parallel(h.num_devices);
-        let work = |range: std::ops::Range<usize>| {
+        let timed = OBSERVE && flags & 1 != 0;
+        let dispatch_start = timed.then(std::time::Instant::now);
+        let work = |range: std::ops::Range<usize>, observed: &mut observation::Work| {
+            if OBSERVE {
+                observed.attempted_chunks = 1;
+            }
             workers[if parallel {
                 rayon::current_thread_index().unwrap()
             } else {
@@ -427,10 +460,24 @@ pub(super) unsafe fn evaluate_delays(
             }]
             .0
             .store(true, Ordering::Relaxed);
-            SCRATCH.with(|cell| {
+            let result = SCRATCH.with(|cell| {
                 let mut scratch = cell.borrow_mut();
                 let mut result = BosdiCallError::default();
                 for lane in range {
+                    if OBSERVE {
+                        observed.merge(observation::Work {
+                            attempted_lanes: 1,
+                            restored_bytes: (m.model_size as u64)
+                                .saturating_add(m.instance_size as u64),
+                            cleared_entries: 2 * m.num_slots as u64
+                                + if residual {
+                                    0
+                                } else {
+                                    m.num_resist_jac as u64 + m.num_react_jac as u64
+                                },
+                            ..Default::default()
+                        });
+                    }
                     let error = scoped(Some(context), lane, callback, user, || {
                         scratch.model_data.clear();
                         scratch.model_data.extend_from_slice(
@@ -463,7 +510,7 @@ pub(super) unsafe fn evaluate_delays(
                         chg.fill(0.0);
                         cond.fill(0.0);
                         cap.fill(0.0);
-                        eval_device_from_setup(
+                        let callbacks = eval_device_observed::<OBSERVE>(
                             m,
                             model_data,
                             inst_data,
@@ -478,6 +525,9 @@ pub(super) unsafe fn evaluate_delays(
                             Some(&h.plans[lane]),
                             false,
                         );
+                        if OBSERVE {
+                            observed.merge(callbacks);
+                        }
                         if delays != 0 {
                             for (index, delay) in m.delays.iter().enumerate() {
                                 *(delays as *mut f64).add(lane * m.delays.len() + index) =
@@ -503,34 +553,84 @@ pub(super) unsafe fn evaluate_delays(
                     // Successful lanes need not copy a full error record.
                     if error.status != 0 {
                         result = lowest(result, error);
+                    } else if OBSERVE {
+                        observed.completed_lanes += 1;
                     }
                 }
                 result
-            })
+            });
+            result
         };
         let chunk = config.min_chunk;
-        let result = if parallel {
-            config.pool.install(|| {
-                (0..h.num_devices.div_ceil(chunk))
-                    .into_par_iter()
-                    .map(|task| work(task * chunk..((task + 1) * chunk).min(h.num_devices)))
-                    .reduce(BosdiCallError::default, lowest)
-            })
+        let (result, observed) = if OBSERVE {
+            let measured = |range: std::ops::Range<usize>| {
+                let start = timed.then(std::time::Instant::now);
+                let mut observed = observation::Work::default();
+                let result = work(range, &mut observed);
+                observed.completed_chunks = u64::from(result.status == 0);
+                if let Some(start) = start {
+                    observed.sum_ns = observation::ns(start.elapsed());
+                    observed.max_ns = observed.sum_ns;
+                }
+                (result, observed)
+            };
+            if parallel {
+                config.pool.install(|| {
+                    (0..h.num_devices.div_ceil(chunk))
+                        .into_par_iter()
+                        .map(|task| measured(task * chunk..((task + 1) * chunk).min(h.num_devices)))
+                        .reduce(
+                            || (BosdiCallError::default(), observation::Work::default()),
+                            |(a, mut ca), (b, cb)| {
+                                ca.merge(cb);
+                                (lowest(a, b), ca)
+                            },
+                        )
+                })
+            } else {
+                measured(0..h.num_devices)
+            }
         } else {
-            work(0..h.num_devices)
+            let ordinary = |range| work(range, &mut observation::Work::default());
+            let result = if parallel {
+                config.pool.install(|| {
+                    (0..h.num_devices.div_ceil(chunk))
+                        .into_par_iter()
+                        .map(|task| ordinary(task * chunk..((task + 1) * chunk).min(h.num_devices)))
+                        .reduce(BosdiCallError::default, lowest)
+                })
+            } else {
+                ordinary(0..h.num_devices)
+            };
+            (result, observation::Work::default())
         };
-        if result.status == 0 {
-            h.observed_workers.store(
-                workers
-                    .iter()
-                    .filter(|w| w.0.load(Ordering::Relaxed))
-                    .count(),
-                Ordering::Relaxed,
+        let participating = workers
+            .iter()
+            .filter(|w| w.0.load(Ordering::Relaxed))
+            .count();
+        if OBSERVE {
+            (*output).record(
+                h,
+                m,
+                context,
+                residual,
+                check_finite,
+                &config,
+                parallel,
+                participating,
+                observed,
+                dispatch_start
+                    .map(|s| observation::ns(s.elapsed()))
+                    .unwrap_or(0),
             );
+        }
+        if result.status == 0 {
+            h.observed_workers.store(participating, Ordering::Relaxed);
         }
         result
     })
 }
+
 #[no_mangle]
 pub unsafe extern "C" fn bosdi_eval_handle_checked(
     handle: u64,

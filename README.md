@@ -18,6 +18,11 @@ Native handle users can configure BOSDI's worker pool and bind caller-owned buff
 [the native handle runtime](docs/handle-runtime.md) for the qualification contract, exact-evaluation defaults and
 benchmark results.
 
+An optional experimental [checked evaluator receipt](docs/evaluator-observability.md) exposes exact bridge-work counts
+and bounded chunk/dispatch clocks. Its
+[scheduling investigation](docs/evidence/evaluator-observability-20261222/report.md) does not qualify a general
+serial-cost estimate from one cold parallel call.
+
 ## Two evaluation paths
 
 bosdi provides two ways to evaluate Verilog-A compact models inside JAX:

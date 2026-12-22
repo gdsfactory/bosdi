@@ -1064,6 +1064,78 @@ pub unsafe extern "C" fn bosdi_eval_bound_checked(
     callback: checked_runtime::LogCallback,
     user: *mut c_void,
 ) -> i32 {
+    eval_bound_observed::<false>(
+        id,
+        generation,
+        context,
+        residual,
+        check_finite,
+        error,
+        callback,
+        user,
+        0,
+        std::ptr::null_mut(),
+    )
+}
+
+/// Versioned additive entry; malformed receipt arguments never execute a lane.
+#[no_mangle]
+pub unsafe extern "C" fn bosdi_eval_bound_observed_v1(
+    id: u64,
+    generation: u64,
+    context: *const checked_runtime::BosdiEvalContext,
+    residual: bool,
+    check_finite: bool,
+    error: *mut checked_runtime::BosdiCallError,
+    callback: checked_runtime::LogCallback,
+    user: *mut c_void,
+    flags: u64,
+    output: *mut observation::Receipt,
+    output_size: usize,
+) -> i32 {
+    if output.is_null() || output_size != std::mem::size_of::<observation::Receipt>() {
+        return checked_runtime::finish(
+            checked_runtime::diagnostic(-2, b"invalid observation storage"),
+            error,
+        );
+    }
+    *output = observation::Receipt::default();
+    if flags & !1 != 0 {
+        return checked_runtime::finish(
+            checked_runtime::diagnostic(-2, b"unsupported observation flags"),
+            error,
+        );
+    }
+    (*output).version = 1;
+    (*output).flags = flags;
+    (*output).binding = id;
+    (*output).generation = generation;
+    eval_bound_observed::<true>(
+        id,
+        generation,
+        context,
+        residual,
+        check_finite,
+        error,
+        callback,
+        user,
+        flags,
+        output,
+    )
+}
+
+unsafe fn eval_bound_observed<const OBSERVE: bool>(
+    id: u64,
+    generation: u64,
+    context: *const checked_runtime::BosdiEvalContext,
+    residual: bool,
+    check_finite: bool,
+    error: *mut checked_runtime::BosdiCallError,
+    callback: checked_runtime::LogCallback,
+    user: *mut c_void,
+    flags: u64,
+    output: *mut observation::Receipt,
+) -> i32 {
     use checked_runtime::{finish, BosdiCallError};
     let bad = |status| BosdiCallError {
         status,
@@ -1090,6 +1162,10 @@ pub unsafe extern "C" fn bosdi_eval_bound_checked(
     let Some(m) = registry.get(&h.model_id) else {
         return finish(bad(-1), error);
     };
+    if OBSERVE {
+        (*output).handle = b.handle_id;
+        (*output).revision = h.revision;
+    }
     let buffers = BosdiBufferBinding {
         voltages: b.buffers.voltages as *const f64,
         voltages_len: h.num_devices * m.num_all_nodes,
@@ -1103,7 +1179,7 @@ pub unsafe extern "C" fn bosdi_eval_bound_checked(
         capacitances_len: h.num_devices * m.num_react_jac as usize,
     };
     finish(
-        checked_runtime::evaluate(
+        checked_runtime::evaluate_observed::<OBSERVE>(
             h,
             m,
             buffers,
@@ -1112,6 +1188,9 @@ pub unsafe extern "C" fn bosdi_eval_bound_checked(
             check_finite,
             callback,
             user as usize,
+            0,
+            flags,
+            output,
         ),
         error,
     )
