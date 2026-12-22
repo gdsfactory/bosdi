@@ -21,9 +21,11 @@ if ($LASTEXITCODE -ne 0) { throw "LLVM configuration check failed" }
 
 # LLVM's official development archive names libxml2s.lib in --system-libs
 # but omits it. Build the same libxml2 version used by LLVM's release script.
-$xmlArchive = Join-Path $env:RUNNER_TEMP "libxml2-2.9.12.tar.xz"
-Invoke-WebRequest -Uri "https://download.gnome.org/sources/libxml2/2.9/libxml2-2.9.12.tar.xz" -OutFile $xmlArchive
-if ((Get-FileHash $xmlArchive -Algorithm SHA256).Hash -ne "28a92f6ab1f311acf5e478564c49088ef0ac77090d9c719bbc5d518f1fe62eb9") {
+# Use the Git tag archive: the Autotools release tarball omits a CMake
+# template required by the MSVC build (xmlwin32version.h.in).
+$xmlArchive = Join-Path $env:RUNNER_TEMP "libxml2-v2.9.12.tar.gz"
+Invoke-WebRequest -Uri "https://codeload.github.com/GNOME/libxml2/tar.gz/refs/tags/v2.9.12" -OutFile $xmlArchive
+if ((Get-FileHash $xmlArchive -Algorithm SHA256).Hash -ne "8a4ddd706419c210b30b8978a51388937fd9362c34fc9a3d69e4fcc6f8055ee0") {
     throw "libxml2 source SHA-256 mismatch"
 }
 & tar -xf $xmlArchive -C $env:RUNNER_TEMP
