@@ -1,6 +1,6 @@
 # Preregistered evaluator observability investigation
 
-Source: BOSDI cced736; original study/fixtures: Circulox PR447 5085084b. No original evidence is modified. Runtime
+Source: BOSDI cced736; original study/fixtures: Downstream PR447 5085084b. No original evidence is modified. Runtime
 observations consume only naturally required full DC evaluations, budget eight per prepared handle. Separate processes
 provide serial controls. No extra evaluations, changed solver work, runtime forced-serial windows or global worker
 changes.

@@ -91,7 +91,7 @@ Before release, after authorization:
 1. Run installed standalone and Python smoke checks on the final repaired wheels on each platform. Require the array
    producer and numerical qualification for every platform being promoted; record unsupported/prerequisite-dependent
    cases.
-1. Against the final installed runtime, run Circulox's public Rust reference-array consumer, its capability/symbol
+1. Against the final installed runtime, run Downstream's public Rust reference-array consumer, its capability/symbol
    rejection tests, and its freshly installed Python `tools/port_reference_arrays.py --bosdi-library LIBRARY` consumer.
    Inspect executed-analysis route provenance, retaining intentionally scalar history/HB routes and all existing
    admission gates.

@@ -1,19 +1,23 @@
 # Evaluator observability investigation, 2026-12-22
 
+Public copy: downstream project identifiers and private repository links have been redacted. Numerical measurements are
+unchanged. Original records are retained privately; generic downstream paths and commands are illustrative, not directly
+reproducible public dependencies.
+
 The extra measurements improve work accounting and can support an artifact-specific prior. They **do not qualify a
 general serial-cost estimate from one cold parallel DC call**. Keep the optional receipt as a diagnostic prototype; do
-not make Circulox's default scheduling depend on it. The simple receipt-based admission candidate abstained more often
+not make Downstream's default scheduling depend on it. The simple receipt-based admission candidate abstained more often
 than the original chunk observer on the fresh RC holdout. A development-trained structural predictor improved held-out
 point error, but its rank-deficient feature matrix prevents interpreting the fitted coefficients as independent work
 costs.
 
 ## Sources and isolation
 
-Read [Circulox PR447](https://github.com/doplaydo/gdsf-circuitsim/pull/447), its
-`specs/features/bosdi-auto-experiment.md`, output-free study notebook, committed receipt, diagnostic patches and
-reproduction scripts at `5085084bddd6f4da27a6c1cc3598edc1778aa0c2`. GitHub connector authentication failed; read-only
-`gh` access and the existing local Git objects supplied the sources. Read the repository guidance and Circulox
-architecture entry point/implementation map. Original source trees and evidence were read-only throughout.
+Read the downstream study, its `specs/features/bosdi-auto-experiment.md`, output-free study notebook, committed receipt,
+diagnostic patches and reproduction scripts at `5085084bddd6f4da27a6c1cc3598edc1778aa0c2`. GitHub connector
+authentication failed; read-only `gh` access and the existing local Git objects supplied the sources. Read the
+repository guidance and Downstream architecture entry point/implementation map. Original source trees and evidence were
+read-only throughout.
 
 This isolated BOSDI checkout began at `cced7367a7a012d098e8904e244acf4e55c5b44c`. Compared with the experiment's
 `1167de0eea5dcb8a1f9fac22b1081d37fa7b3909`, the checked lane/snapshot/dispatch/ extraction path remains applicable.
@@ -23,7 +27,7 @@ harness verifies the original three artifact hashes. The current Descriptor layo
 revisions. Public BOSDI loaders retain exact-tag validation.
 
 The original PR's residual unused-J-plane expectation and PSP103 auxiliary scalar-stamp discrepancy remain open; their
-original logs are copied in [original-failures.json](original-failures.json). This investigation establishes scheduling
+redacted logs are copied in [original-failures.json](original-failures.json). This investigation establishes scheduling
 parity on the frozen cases, not independent general PSP correctness. No assertion or tolerance in those tests was
 changed.
 
@@ -202,7 +206,7 @@ merged source passed its Rust unit and standalone observation C-ABI checks. The 
 pinned to the measured source at `cced7367a7a012d098e8904e244acf4e55c5b44c`; the merged source was not used to rerun or
 retune the campaign.
 
-For Circulox, optional receipts are reasonable for exact work verification and preparation-aware diagnostic studies.
+For Downstream, optional receipts are reasonable for exact work verification and preparation-aware diagnostic studies.
 Time the required initial policy setter before first-switch admission, retaining a conservative reserve and abstention.
 Do not treat callback counts as costs or use structural size to override the cold-call uncertainty. A reusable prior
 would need artifact/compiler, prepared scope, host and pool identity plus independent unseen-model/host validation.

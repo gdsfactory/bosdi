@@ -22,7 +22,7 @@ def digest(p):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument(
-        "--circulox-evidence",
+        "--downstream-evidence",
         type=Path,
         required=True,
         help="PR447 specs/evidence/bosdi-auto-20261222.json",
@@ -38,8 +38,8 @@ def main():
     root = Path(__file__).resolve().parents[2]
     out = root / "build/observability"
     out.mkdir(parents=True, exist_ok=False)
-    e = json.loads(a.circulox_evidence.read_text())
-    inputs = a.circulox_evidence.with_suffix("")
+    e = json.loads(a.downstream_evidence.read_text())
+    inputs = a.downstream_evidence.with_suffix("")
     expected = {Path(k).name: v for k, v in e["identity"]["artifacts"].items()}
     models = out / "models"
     models.mkdir()

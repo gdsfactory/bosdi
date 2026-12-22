@@ -1,5 +1,9 @@
 # Standalone native runtime qualification — 2026-12-19
 
+Public copy: downstream project identifiers and private repository links have been redacted. Numerical measurements are
+unchanged. Original records are retained privately; generic downstream paths and commands are illustrative, not directly
+reproducible public dependencies.
+
 ## Source readiness
 
 BOSDI base: `23c2c5562f9dc9b7f3da6b9bc513e4481d898f2e` (v0.1.10), plus the uncommitted packaging/test changes in this
@@ -31,7 +35,7 @@ extension or Circulax.
 | Matching `.tar.gz` sdist                                              | `13ca02e86c980b2e3da0c24aea0b2b93270d5876b416357c6ec7b6da1bbc523d` |
 | Installed `bosdi/libbosdi.so`                                         | `ab76f492aba2372bab0aa8064548551b214af108156b98f7b2c4d4594c8ddec8` |
 | Installed `osdi_shim_nb`                                              | `465aee193ba1dd74e19ccb52e430d2dfd562949c2c864cb2161c72bbf5d702cf` |
-| Circulox consumer wheel                                               | `db3e21c6fc6b5175cbe3d008163e80f8260ed877f761a990d5b60baeafbbb07e` |
+| Downstream consumer wheel                                             | `db3e21c6fc6b5175cbe3d008163e80f8260ed877f761a990d5b60baeafbbb07e` |
 
 This is a local development version derived by setuptools-scm, not a selected release version. Artifacts and full logs
 remain in `build/native-qualification/`. The [machine-readable record](native-runtime-20261219.json) identifies source
@@ -55,16 +59,16 @@ Executed final checks:
   stale-binding and lifecycle checks remain.
 - BOSDI Rust unit tests: **6 passed**. The changed ABI-1 capability assertion in the existing temporal test also passes
   in isolation; this is not new temporal ABI-2 qualification.
-- Public Circulox Rust reference-array consumer: **1 passed**, explicitly selecting and SHA-256-pinning the installed
+- Public Downstream Rust reference-array consumer: **1 passed**, explicitly selecting and SHA-256-pinning the installed
   independent library and fresh model manifest.
-- Circulox engine `osdi_parameter_arrays`, `osdi_current_abi`, `osdi_bound_step`: **18 passed**, including the
+- Downstream engine `osdi_parameter_arrays`, `osdi_current_abi`, `osdi_bound_step`: **18 passed**, including the
   capability/every-symbol rejection gate and the freshly compiled nonlinear-array probe.
-- Fresh installed Circulox Python wheel, running `tools/port_reference_arrays.py --bosdi-library <installed-library>`:
+- Fresh installed Downstream Python wheel, running `tools/port_reference_arrays.py --bosdi-library <installed-library>`:
   **497 comparisons and 15 expected rejections passed**.
 - Full-dependency wheel smoke, native-only wheel smoke, sdist-to-wheel build, distribution metadata/content validation,
   changed-file hooks and diff checks: **passed**.
 
-Circulox source/tools/tests were exported unchanged from draft PR #429 revision
+Downstream source/tools/tests were exported unchanged from draft PR #429 revision
 `0a031f538f29b6e92ba9f72855d86823b3000698`. Its protected wheel build supplied the fresh installed consumer; no
 downstream checkout or default pin changed. GPDK sources were exported from `881073a4dff738e7f9142648ebba0e84c41ddb9b`,
 without source migration. The verified real-array compiler is the existing binary documented at source revision
@@ -87,14 +91,14 @@ that C numerical test. No unavailable array-producer skip occurred in final runs
 ## Reproduction
 
 Run in this BOSDI worktree. Use fresh output directories for new attempts; commands below show the actual qualification
-layout. The build used the existing locked BOSDI Pixi environment; the Circulox build used its existing locked Pixi
+layout. The build used the existing locked BOSDI Pixi environment; the Downstream build used its existing locked Pixi
 environment. No dependency site-packages were shared into consumer venvs.
 
 ```bash
 ROOT=$PWD
 V=$ROOT/build/native-qualification
 BP=/home/cdaunt/code/bosdi/pyproject.toml
-CP=/home/cdaunt/.codex/worktrees/osdi-port-reference-arrays/circulox/pixi.toml
+CP=/home/cdaunt/.codex/worktrees/osdi-port-reference-arrays/downstream/pixi.toml
 OV=/home/cdaunt/code/openvaf-r/OpenVAF-gdsf/target/release/openvaf-r
 OLD_OV=/home/cdaunt/code/openvaf-r/OpenVAF/target/release/openvaf-r
 pixi run --manifest-path "$BP" python -m build --no-isolation --sdist "$ROOT" \
@@ -131,30 +135,30 @@ unrelated full catalog with an incompatible producer. Tests-only `pythonpath` en
 installed wheel.
 
 ```bash
-mkdir -p "$V/circulox-source"
-git -C /home/cdaunt/code/circulox archive \
-  0a031f538f29b6e92ba9f72855d86823b3000698 | tar -x -C "$V/circulox-source"
+mkdir -p "$V/downstream-source"
+git -C /home/cdaunt/code/downstream archive \
+  0a031f538f29b6e92ba9f72855d86823b3000698 | tar -x -C "$V/downstream-source"
 git -C /home/cdaunt/code/gpdk archive \
   881073a4dff738e7f9142648ebba0e84c41ddb9b packages/gpdk-va-models | tar -x -C "$V"
-pixi run --manifest-path "$CP" python "$V/circulox-source/tools/production.py" \
-  build-wheel --out "$V/circulox-wheels"
-uv pip install --python "$P" "$V"/circulox-wheels/*.whl
-(cd "$V/circulox-source" && "$P" -m tools.port_reference_arrays \
+pixi run --manifest-path "$CP" python "$V/downstream-source/tools/production.py" \
+  build-wheel --out "$V/downstream-wheels"
+uv pip install --python "$P" "$V"/downstream-wheels/*.whl
+(cd "$V/downstream-source" && "$P" -m tools.port_reference_arrays \
   --openvaf "$OV" \
   --photonics "$V/packages/gpdk-va-models/src-python/gpdk_va_models/photonics" \
   --output "$V/final-array-routes" --bosdi-library "$B")
 M=$V/final-array-routes/manifest.json
-GDSF_CIRCUITSIM_REFERENCE_ARRAY_MANIFEST=$M \
-GDSF_CIRCUITSIM_REFERENCE_ARRAY_SHA256=$(sha256sum "$M" | cut -d' ' -f1) \
-GDSF_CIRCUITSIM_REFERENCE_ARRAY_BOSDI_LIBRARY=$B \
-GDSF_CIRCUITSIM_REFERENCE_ARRAY_BOSDI_SHA256=$(sha256sum "$B" | cut -d' ' -f1) \
-  cargo test --manifest-path "$V/circulox-source/Cargo.toml" --locked \
-  -p gdsf-circuitsim --no-default-features --features osdi,rslab \
+DOWNSTREAM_REFERENCE_ARRAY_MANIFEST=$M \
+DOWNSTREAM_REFERENCE_ARRAY_SHA256=$(sha256sum "$M" | cut -d' ' -f1) \
+DOWNSTREAM_REFERENCE_ARRAY_BOSDI_LIBRARY=$B \
+DOWNSTREAM_REFERENCE_ARRAY_BOSDI_SHA256=$(sha256sum "$B" | cut -d' ' -f1) \
+  cargo test --manifest-path "$V/downstream-source/Cargo.toml" --locked \
+  -p downstream --no-default-features --features osdi,rslab \
   --test osdi_reference_arrays -- --include-ignored
-GDSF_CIRCUITSIM_BOSDI_LIBRARY=$B \
-GDSF_CIRCUITSIM_ARRAY_PROBE=$V/final-array-temp/real-parameter-arrays0/nonlinear.osdi \
-  cargo test --manifest-path "$V/circulox-source/Cargo.toml" --locked \
-  -p gdsf-circuitsim-engine --features osdi --test osdi_parameter_arrays \
+DOWNSTREAM_BOSDI_LIBRARY=$B \
+DOWNSTREAM_ARRAY_PROBE=$V/final-array-temp/real-parameter-arrays0/nonlinear.osdi \
+  cargo test --manifest-path "$V/downstream-source/Cargo.toml" --locked \
+  -p downstream-engine --features osdi --test osdi_parameter_arrays \
   --test osdi_current_abi --test osdi_bound_step -- --include-ignored
 "$P" -c 'from scripts.release import validate_dist; from pathlib import Path; from packaging.version import Version; from importlib.metadata import version; validate_dist(Path("build/native-qualification/final-dist"),Version(version("bosdi")))'
 ```
@@ -176,7 +180,7 @@ outside this qualification.
 ## Concrete release steps
 
 No commit, push, tag, publication or downstream default change is authorized or performed. After approval: delegate the
-commit workflow, select a new version, run the existing release matrix plus the installed-array/Circulox gates on the
-final artifacts, record their source/package/library hashes, then authorize publication. Any later Circulox default-pin
-promotion is a separate decision and qualification. See the
+commit workflow, select a new version, run the existing release matrix plus the installed-array/Downstream gates on the
+final artifacts, record their source/package/library hashes, then authorize publication. Any later Downstream
+default-pin promotion is a separate decision and qualification. See the
 [maintained release checklist](../native-runtime.md#release-decision).

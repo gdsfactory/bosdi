@@ -127,9 +127,9 @@
       "canonical osdi-0.5; historical layouts and source-suffixed ABI tags rejected"
     ],
     "checkout": "/home/cdaunt/.codex/worktrees/circuitsim-rename-main/gdsf",
-    "circulox_commit": "88a6b134f78a8cff96d4b7d810670aa4189ea453",
+    "downstream_commit": "88a6b134f78a8cff96d4b7d810670aa4189ea453",
     "command": "GDSF_BUNDLED_MODEL_PACK_MANIFEST=<installed manifest> GDSF_TEST_MODEL_PACK_SHA256=<manifest pin> GDSF_TEST_BOSDI_LIBRARY=<installed runtime> GDSF_TEST_BOSDI_SHA256=<runtime pin> cargo test --locked -p gdsf-plus-sdk --test cohort_provider -- --ignored --nocapture",
-    "facade": "circulox::osdi_pack::TrustedModelPacks; compile; workspace(Solver::Dense).dc; optical_sp(OpticalSpSweep)",
+    "facade": "downstream::osdi_pack::TrustedModelPacks; compile; workspace(Solver::Dense).dc; optical_sp(OpticalSpSweep)",
     "gdsf_commit": "f058243904a35a8a833b47d2d4b2d130c730cb85",
     "manifest_sha256": "d6ee418c7d7ac4c2ac611c274816213ac46ddca27226814aeaf8506ca315836e",
     "model_pack_id": "gpdk-generic-models",
@@ -153,5 +153,6 @@
   "versions": {
     "bosdi": "0.1.13",
     "bosdi-runtime": "0.1.13"
-  }
+  },
+  "_public_redaction": "Downstream identifiers and private source links redacted; numerical results unchanged. Original records retained privately."
 }

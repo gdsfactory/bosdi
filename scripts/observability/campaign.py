@@ -109,11 +109,15 @@ def run(case, w, t, arm, phase="qualified"):
         )
     env = dict(os.environ)
     for k in list(env):
-        if k.startswith(("CX_", "BOSDI_")) or k in [
-            "CIRCULOX_EVAL_PROFILE",
-            "GDSF_CIRCUITSIM_EVAL_PROFILE",
-            "RAYON_NUM_THREADS",
-        ]:
+        if (
+            k.endswith("_EVAL_PROFILE")
+            or k.startswith(("CX_", "BOSDI_"))
+            or k
+            in [
+                "DOWNSTREAM_EVAL_PROFILE",
+                "RAYON_NUM_THREADS",
+            ]
+        ):
             env.pop(k)
     env.update(
         CX_PREPARED="1",
