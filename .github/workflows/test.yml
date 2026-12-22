@@ -39,16 +39,9 @@ jobs:
       - uses: ilammy/msvc-dev-cmd@v1
       - uses: prefix-dev/setup-pixi@v0.8.1
 
-      - name: Install openvaf-r (pre-built)
+      - name: Build openvaf-r from fork
         shell: pwsh
-        run: |
-          Invoke-WebRequest -Uri "https://fides.fe.uni-lj.si/openvaf/download/openvaf-reloaded-osdi_0.4-153-g2e066436-win_x64.zip" -OutFile openvaf.zip
-          $expectedHash = "52252fa127218c30327b762343aa8ce4de986ab2848d47aecfb0c3497d609811"
-          if ((Get-FileHash openvaf.zip -Algorithm SHA256).Hash -ne $expectedHash) {
-            throw "OpenVAF archive SHA256 mismatch"
-          }
-          Expand-Archive openvaf.zip -DestinationPath "$env:USERPROFILE\.local\bin"
-          echo "$env:USERPROFILE\.local\bin" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+        run: ./.github/scripts/install-openvaf-windows.ps1
 
       - run: pixi run build
 
