@@ -232,6 +232,67 @@ int32_t bosdi_eval_handle_checked(uint64_t handle, const BosdiBufferBinding *buf
 int32_t bosdi_eval_bound_checked(uint64_t binding, uint64_t generation,
     const BosdiEvalContext *context, bool residual_only, bool check_finite,
     BosdiCallError *error, BosdiLogCallback callback, void *user);
+/* Optional observation v1. Resolve query + entry symbol; no registry bit.
+ * Query returns 0 for unsupported version; v1 returns 2 (counters) | 1 (clocks).
+ * flags=0 counts only, flags=1 adds monotonic elapsed nanoseconds.
+ * output must be nonnull and size exactly sizeof(BosdiObservationV1).
+ * Flags/size rejection executes no lanes; valid-size output is reset first.
+ * Receipt is caller-owned, disjoint from all other buffers; no retained state.
+ * See docs/evaluator-observability.md for exact units and error semantics.
+ */
+#define BOSDI_OBSERVATION_CAP_CLOCKS 1ull
+#define BOSDI_OBSERVATION_CAP_COUNTERS 2ull
+#define BOSDI_OBSERVE_CLOCKS 1ull
+typedef struct BosdiObservedWorkV1 {
+    uint64_t attempted_lanes;
+    uint64_t completed_lanes;
+    uint64_t attempted_chunks;
+    uint64_t completed_chunks;
+    uint64_t restored_bytes;
+    uint64_t cleared_entries;
+    uint64_t eval_calls;
+    uint64_t resist_residual_calls;
+    uint64_t resist_jacobian_calls;
+    uint64_t react_residual_calls;
+    uint64_t react_jacobian_calls;
+    uint64_t sum_ns;
+    uint64_t max_ns;
+    uint64_t overflow;
+} BosdiObservedWorkV1;
+typedef struct BosdiObservationV1 {
+    uint64_t version;
+    uint64_t flags;
+    uint64_t binding;
+    uint64_t generation;
+    uint64_t handle;
+    uint64_t revision;
+    uint64_t model;
+    uint64_t requested_lanes;
+    uint64_t requested_chunks;
+    uint64_t pool_workers;
+    uint64_t participating_workers;
+    uint64_t parallel;
+    uint64_t min_lanes;
+    uint64_t min_chunk;
+    uint64_t analysis;
+    uint64_t options;
+    uint64_t abstime_bits;
+    uint64_t residual;
+    uint64_t check_finite;
+    uint64_t nodes_per_lane;
+    uint64_t slots_per_lane;
+    uint64_t states_per_lane;
+    uint64_t resist_entries_per_lane;
+    uint64_t react_entries_per_lane;
+    uint64_t dispatch_ns;
+    BosdiObservedWorkV1 work;
+} BosdiObservationV1;
+uint64_t bosdi_observation_capabilities(uint32_t version);
+int32_t bosdi_eval_bound_observed_v1(uint64_t binding, uint64_t generation,
+    const BosdiEvalContext *context, bool residual_only, bool check_finite,
+    BosdiCallError *error, BosdiLogCallback callback, void *user,
+    uint64_t flags, BosdiObservationV1 *output, size_t output_size);
+
 /* Actual post-setup maps, device-major, count*num_nodes entries. -1 is ground.
  * count and num_nodes must exactly match the handle. Returns 0/-1/-2.
  */

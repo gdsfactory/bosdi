@@ -99,6 +99,8 @@ jobs:
           sudo ln -sf /usr/bin/llvm-lib-18 /usr/bin/llvm-lib
 
       - uses: ./.github/actions/install-openvaf
+        with:
+          pixi-environment: ${{ matrix.python-env }}
 
       - name: Build extension
         run: pixi run -e ${{ matrix.python-env }} build
@@ -178,6 +180,8 @@ jobs:
           environments: ${{ matrix.python-env }}
 
       - uses: ./.github/actions/install-openvaf
+        with:
+          pixi-environment: ${{ matrix.python-env }}
 
       - name: Build extension
         run: pixi run -e ${{ matrix.python-env }} build

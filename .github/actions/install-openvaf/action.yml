@@ -1,44 +1,29 @@
 name: Install OpenVAF
-description: Install the newest pinned upstream compiler downloads for each tested OSDI ABI
+description: Install legacy and current OSDI compilers from cdaunt/OpenVAF
+inputs:
+  pixi-environment:
+    description: Pixi environment used to build the legacy compiler
+    default: default
 runs:
   using: composite
   steps:
-    - name: Install Linux compilers
+    - name: Initialize Windows build environment
+      if: runner.os == 'Windows'
+      uses: ilammy/msvc-dev-cmd@v1
+    - name: Build legacy Linux compiler from fork
       if: runner.os == 'Linux'
       shell: bash
+      env:
+        PIXI_ENVIRONMENT: ${{ inputs.pixi-environment }}
       run: |
-        install_compiler() {
-          local release="$1" checksum="$2" destination="$3"
-          mkdir -p "$destination"
-          curl --fail --location --retry 3 "https://fides.fe.uni-lj.si/openvaf/download/openvaf-reloaded-${release}-linux_x64.tar.gz" -o "$destination/archive.tar.gz"
-          echo "$checksum  $destination/archive.tar.gz" | sha256sum --check
-          tar -xzf "$destination/archive.tar.gz" -C "$destination"
-          "$destination/openvaf-r" --version
-        }
-        install_compiler 'osdi_0.4-153-g2e066436' '9c570bf8f3e29fed5bac66298bf0b631a40a9075c5fe1ce3f6754cadd106df04' "$RUNNER_TEMP/openvaf-04"
-        install_compiler 'osdi_0.5_20261222' 'cf9ce148e1b5a5b5bbee6fdfac42a272284cc048f4b4dc4789eba953f3d8c7a3' "$RUNNER_TEMP/openvaf-05"
-        # Legacy fixtures use PATH; current-ABI tests select their compiler explicitly.
-        echo "$RUNNER_TEMP/openvaf-04" >> "$GITHUB_PATH"
-        echo "BOSDI_OPENVAF_CURRENT=$RUNNER_TEMP/openvaf-05/openvaf-r" >> "$GITHUB_ENV"
-    - name: Install Windows compilers
+        pixi run -e "$PIXI_ENVIRONMENT" install-openvaf --force --rev 89a1f798c0768f30743ef7e9bf6cca6eebd24307
+        echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+    - name: Build legacy Windows compiler from fork
       if: runner.os == 'Windows'
       shell: pwsh
-      run: |
-        $compilers = @(
-          @{ Release = 'osdi_0.4-153-g2e066436'; Hash = '52252fa127218c30327b762343aa8ce4de986ab2848d47aecfb0c3497d609811'; Directory = 'openvaf-04' },
-          @{ Release = 'osdi_0.5_20261222'; Hash = '3fe0844debc4b8e239336a210a80396882b087cd5715f82241ed4c0785ff5f0e'; Directory = 'openvaf-05' }
-        )
-        foreach ($compiler in $compilers) {
-          $destination = Join-Path $env:RUNNER_TEMP $compiler.Directory
-          $archive = "$destination.zip"
-          Invoke-WebRequest -Uri "https://fides.fe.uni-lj.si/openvaf/download/openvaf-reloaded-$($compiler.Release)-win_x64.zip" -OutFile $archive
-          if ((Get-FileHash $archive -Algorithm SHA256).Hash -ne $compiler.Hash) {
-            throw 'OpenVAF archive SHA-256 mismatch'
-          }
-          Expand-Archive $archive -DestinationPath $destination -Force
-          & "$destination/openvaf-r.exe" --version
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-        }
-        # Legacy fixtures use PATH; current-ABI tests select their compiler explicitly.
-        (Join-Path $env:RUNNER_TEMP 'openvaf-04') | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
-        "BOSDI_OPENVAF_CURRENT=$(Join-Path $env:RUNNER_TEMP 'openvaf-05/openvaf-r.exe')" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+      env:
+        PIXI_ENVIRONMENT: ${{ inputs.pixi-environment }}
+      run: ./.github/scripts/install-openvaf-windows.ps1 -PixiEnvironment $env:PIXI_ENVIRONMENT
+    - name: Install pinned current compiler from fork
+      shell: bash
+      run: python .github/scripts/install-openvaf-current.py --destination "$RUNNER_TEMP/openvaf-05"

@@ -1,0 +1,16 @@
+{
+  "pr": "5085084bddd6f4da27a6c1cc3598edc1778aa0c2",
+  "bosdi": "cced7367a7a012d098e8904e244acf4e55c5b44c",
+  "artifacts": {
+    "transient_benchmark": "5ed95c9c2d5c2b516d0bd994f36255ef12a51f00026b1d0a8cf42bcc620e31a0",
+    "resistor.osdi": "b881d2629d4d0543a6d545c1b457e34cd1642d1baa4c39affc26d63c4d512e7f",
+    "psp103.osdi": "cd83828aa3d41ef1276b4c0062ae1ca89e06a6cc728dc516d8b8532e84548e3e",
+    "capacitor.osdi": "2e9d95fcfe69edb7201a5201429ae2b2f0630012f70c9cdc6d7d784a447fa0a3"
+  },
+  "inputs": {
+    "rc-dev": "a6e74362f292c1c6e050cd4bb5cefbec5be96fe4e93a97d3db0f007fc136705e",
+    "rc-fresh": "f8baa95e401e5cbc24fa7f488210e33a6fa9f94f33dddf781a728abe9d698d3f",
+    "psp-dev": "af656fbfcde3ee4be8fa6ea76b7d7f3429710aaf7422d21ca0479aef848a3aac",
+    "psp-fresh": "2242737c75f995471a39b76f982414b1c1e109d0032b046de54230771e5521d0"
+  }
+}

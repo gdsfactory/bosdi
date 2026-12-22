@@ -16,6 +16,7 @@ use std::sync::RwLock;
 mod abi;
 mod metadata;
 mod checked_runtime;
+mod observation;
 mod delay_runtime;
 mod staged_runtime;
 pub mod parameter_runtime;
@@ -1275,6 +1276,39 @@ fn eval_device_from_setup(
     plan: Option<&handle_runtime::LanePlan>,
     direct_input: bool,
 ) {
+    eval_device_observed::<false>(
+        m,
+        model_data,
+        inst_data,
+        vol,
+        cur,
+        cond,
+        chg,
+        cap,
+        residual_only,
+        sparse,
+        scratch,
+        plan,
+        direct_input,
+    );
+}
+
+fn eval_device_observed<const OBSERVE: bool>(
+    m: &LoadedOsdi,
+    model_data: &mut [u8],
+    inst_data: &mut [u8],
+    vol: &[f64],
+    cur: &mut [f64],
+    cond: &mut [f64],
+    chg: &mut [f64],
+    cap: &mut [f64],
+    residual_only: bool,
+    sparse: bool,
+    scratch: &mut SmallScratch,
+    plan: Option<&handle_runtime::LanePlan>,
+    direct_input: bool,
+) -> observation::Work {
+    let mut work = observation::Work::default();
     let num_slots = m.num_slots;
     let num_all_nodes = m.num_all_nodes;
     let node_map = if let Some(plan) = plan {
@@ -1343,6 +1377,9 @@ fn eval_device_from_setup(
         dt: temporal_runtime::interval(),
     };
     checked_runtime::phase(-6);
+    if OBSERVE {
+        work.eval_calls += 1;
+    }
     let eval_status = unsafe {
         (m.eval)(
             std::ptr::null_mut(),
@@ -1351,17 +1388,25 @@ fn eval_device_from_setup(
             &mut sim_info as *mut _ as *mut c_void,
         )
     };
-    if checked_runtime::eval_failed(eval_status) { return; }
+    if checked_runtime::eval_failed(eval_status) {
+        return work;
+    }
 
     // Resistive extraction
     if m.num_resist_jac > 0 || options & 2 != 0 {
         if cur.len() == num_slots {
+            if OBSERVE {
+                work.resist_residual_calls += 1;
+            }
             unsafe {
                 (m.load_residual)(inst_ptr, model_ptr, cur.as_mut_ptr());
             }
         } else {
             scratch.node_buf.clear();
             scratch.node_buf.resize(num_slots, 0.0);
+            if OBSERVE {
+                work.resist_residual_calls += 1;
+            }
             unsafe {
                 (m.load_residual)(inst_ptr, model_ptr, scratch.node_buf.as_mut_ptr());
             }
@@ -1375,12 +1420,18 @@ fn eval_device_from_setup(
 
         if !residual_only {
             if sparse {
+                if OBSERVE {
+                    work.resist_jacobian_calls += 1;
+                }
                 unsafe {
                     (m.write_jacobian)(inst_ptr, model_ptr, cond.as_mut_ptr());
                 }
             } else {
                 scratch.jac_buf.clear();
                 scratch.jac_buf.resize(m.num_resist_jac as usize, 0.0);
+                if OBSERVE {
+                    work.resist_jacobian_calls += 1;
+                }
                 unsafe {
                     (m.write_jacobian)(inst_ptr, model_ptr, scratch.jac_buf.as_mut_ptr());
                 }
@@ -1412,12 +1463,18 @@ fn eval_device_from_setup(
     if (m.num_react_jac > 0 && analysis != 0) || options & 1 != 0 {
         if let Some(lr) = m.load_residual_react {
             if chg.len() == num_slots {
+                if OBSERVE {
+                    work.react_residual_calls += 1;
+                }
                 unsafe {
                     lr(inst_ptr, model_ptr, chg.as_mut_ptr());
                 }
             } else {
                 scratch.node_buf.clear();
                 scratch.node_buf.resize(num_slots, 0.0);
+                if OBSERVE {
+                    work.react_residual_calls += 1;
+                }
                 unsafe {
                     lr(inst_ptr, model_ptr, scratch.node_buf.as_mut_ptr());
                 }
@@ -1432,12 +1489,18 @@ fn eval_device_from_setup(
         if !residual_only {
             if let Some(wj) = m.write_jacobian_react {
                 if sparse {
+                    if OBSERVE {
+                        work.react_jacobian_calls += 1;
+                    }
                     unsafe {
                         wj(inst_ptr, model_ptr, cap.as_mut_ptr());
                     }
                 } else {
                     scratch.jac_buf.clear();
                     scratch.jac_buf.resize(m.num_react_jac as usize, 0.0);
+                    if OBSERVE {
+                        work.react_jacobian_calls += 1;
+                    }
                     unsafe {
                         wj(inst_ptr, model_ptr, scratch.jac_buf.as_mut_ptr());
                     }
@@ -1485,6 +1548,7 @@ fn eval_device_from_setup(
             }
         }
     }
+    work
 }
 
 /// Stateless eval: re-run setup every call using thread-local scratch.
