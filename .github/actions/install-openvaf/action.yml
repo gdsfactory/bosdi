@@ -1,29 +1,44 @@
 name: Install OpenVAF
-description: Install the pinned upstream OSDI 0.5 compiler download
+description: Install the newest pinned upstream compiler downloads for each tested OSDI ABI
 runs:
   using: composite
   steps:
-    - name: Install Linux compiler
+    - name: Install Linux compilers
       if: runner.os == 'Linux'
       shell: bash
       run: |
-        mkdir -p "$RUNNER_TEMP/openvaf"
-        curl --fail --location --retry 3 'https://fides.fe.uni-lj.si/openvaf/download/openvaf-reloaded-osdi_0.5_20261222-linux_x64.tar.gz' -o "$RUNNER_TEMP/openvaf.tar.gz"
-        echo "cf9ce148e1b5a5b5bbee6fdfac42a272284cc048f4b4dc4789eba953f3d8c7a3  $RUNNER_TEMP/openvaf.tar.gz" | sha256sum --check
-        tar -xzf "$RUNNER_TEMP/openvaf.tar.gz" -C "$RUNNER_TEMP/openvaf"
-        echo "$RUNNER_TEMP/openvaf" >> "$GITHUB_PATH"
-        "$RUNNER_TEMP/openvaf/openvaf-r" --version
-    - name: Install Windows compiler
+        install_compiler() {
+          local release="$1" checksum="$2" destination="$3"
+          mkdir -p "$destination"
+          curl --fail --location --retry 3 "https://fides.fe.uni-lj.si/openvaf/download/openvaf-reloaded-${release}-linux_x64.tar.gz" -o "$destination/archive.tar.gz"
+          echo "$checksum  $destination/archive.tar.gz" | sha256sum --check
+          tar -xzf "$destination/archive.tar.gz" -C "$destination"
+          "$destination/openvaf-r" --version
+        }
+        install_compiler 'osdi_0.4-153-g2e066436' '9c570bf8f3e29fed5bac66298bf0b631a40a9075c5fe1ce3f6754cadd106df04' "$RUNNER_TEMP/openvaf-04"
+        install_compiler 'osdi_0.5_20261222' 'cf9ce148e1b5a5b5bbee6fdfac42a272284cc048f4b4dc4789eba953f3d8c7a3' "$RUNNER_TEMP/openvaf-05"
+        # Legacy fixtures use PATH; current-ABI tests select their compiler explicitly.
+        echo "$RUNNER_TEMP/openvaf-04" >> "$GITHUB_PATH"
+        echo "BOSDI_OPENVAF_CURRENT=$RUNNER_TEMP/openvaf-05/openvaf-r" >> "$GITHUB_ENV"
+    - name: Install Windows compilers
       if: runner.os == 'Windows'
       shell: pwsh
       run: |
-        $archive = Join-Path $env:RUNNER_TEMP 'openvaf.zip'
-        $destination = Join-Path $env:RUNNER_TEMP 'openvaf'
-        Invoke-WebRequest -Uri 'https://fides.fe.uni-lj.si/openvaf/download/openvaf-reloaded-osdi_0.5_20261222-win_x64.zip' -OutFile $archive
-        if ((Get-FileHash $archive -Algorithm SHA256).Hash -ne '3fe0844debc4b8e239336a210a80396882b087cd5715f82241ed4c0785ff5f0e') {
-          throw 'OpenVAF archive SHA-256 mismatch'
+        $compilers = @(
+          @{ Release = 'osdi_0.4-153-g2e066436'; Hash = '52252fa127218c30327b762343aa8ce4de986ab2848d47aecfb0c3497d609811'; Directory = 'openvaf-04' },
+          @{ Release = 'osdi_0.5_20261222'; Hash = '3fe0844debc4b8e239336a210a80396882b087cd5715f82241ed4c0785ff5f0e'; Directory = 'openvaf-05' }
+        )
+        foreach ($compiler in $compilers) {
+          $destination = Join-Path $env:RUNNER_TEMP $compiler.Directory
+          $archive = "$destination.zip"
+          Invoke-WebRequest -Uri "https://fides.fe.uni-lj.si/openvaf/download/openvaf-reloaded-$($compiler.Release)-win_x64.zip" -OutFile $archive
+          if ((Get-FileHash $archive -Algorithm SHA256).Hash -ne $compiler.Hash) {
+            throw 'OpenVAF archive SHA-256 mismatch'
+          }
+          Expand-Archive $archive -DestinationPath $destination -Force
+          & "$destination/openvaf-r.exe" --version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
         }
-        Expand-Archive $archive -DestinationPath $destination -Force
-        $destination | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
-        & "$destination/openvaf-r.exe" --version
-        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        # Legacy fixtures use PATH; current-ABI tests select their compiler explicitly.
+        (Join-Path $env:RUNNER_TEMP 'openvaf-04') | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+        "BOSDI_OPENVAF_CURRENT=$(Join-Path $env:RUNNER_TEMP 'openvaf-05/openvaf-r.exe')" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV

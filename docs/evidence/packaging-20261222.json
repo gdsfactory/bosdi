@@ -46,13 +46,22 @@
   ],
   "ci_compiler_update": {
     "archives": {
+      "openvaf-reloaded-osdi_0.4-153-g2e066436-linux_x64.tar.gz": "9c570bf8f3e29fed5bac66298bf0b631a40a9075c5fe1ce3f6754cadd106df04",
+      "openvaf-reloaded-osdi_0.4-153-g2e066436-win_x64.zip": "52252fa127218c30327b762343aa8ce4de986ab2848d47aecfb0c3497d609811",
       "openvaf-reloaded-osdi_0.5_20261222-linux_x64.tar.gz": "cf9ce148e1b5a5b5bbee6fdfac42a272284cc048f4b4dc4789eba953f3d8c7a3",
       "openvaf-reloaded-osdi_0.5_20261222-win_x64.zip": "3fe0844debc4b8e239336a210a80396882b087cd5715f82241ed4c0785ff5f0e"
     },
     "checks": [
-      "Both exact upstream archives downloaded and SHA-256 verified",
-      "Linux binary --version and fresh resistor fixture compilation passed"
+      "All four ABI-specific upstream archives downloaded and SHA-256 verified",
+      "Linux 0.4 reports openvaf 23.5.0; Linux 0.5 reports OpenVAF-Reloaded osdi_0.5_20261222-0-g1b6858d4",
+      "Fresh Linux fixtures with newest 0.4 PATH compiler and explicit newest 0.5 compiler: 671 passed, 35 skipped in 24.81s",
+      "Independent simplify re-review passed; affected hooks and cross-platform CI rerun required"
     ],
+    "configuration": "Newest 0.4 compiler on PATH for existing legacy fixtures; newest canonical 0.5 compiler selected explicitly by BOSDI_OPENVAF_CURRENT. No numerical or ABI compatibility changes.",
+    "initial_update_ci": "https://github.com/gdsfactory/bosdi/actions/runs/51085496277",
+    "initial_update_finding": "New 0.5 compiler cannot produce legacy 0.4 fixtures. Existing ABI-specific test compiler selection is now configured explicitly.",
+    "legacy_release": "osdi_0.4-153-g2e066436",
+    "local_suite_command": "PATH=<newest 0.4 directory>:$PATH BOSDI_OPENVAF_CURRENT=<newest 0.5 compiler> .pixi/envs/default/bin/python -m pytest -q",
     "previous_ci": "https://github.com/gdsfactory/bosdi/actions/runs/51078814066",
     "previous_ci_result": "Linux passed including installed ownership and Circulax integration; Windows stopped before build on HTTP 404 for the old compiler archive; updated CI pending",
     "release": "osdi_0.5_20261222",
