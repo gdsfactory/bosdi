@@ -11,3 +11,7 @@ prune tests/compiled_osdi
 recursive-include include *.h
 
 include include/OSDI-NOTICE
+include scripts/generate_fixture_header.py
+
+include scripts/smoke_wheel.py
+include scripts/native_runtime_smoke.c

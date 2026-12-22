@@ -190,11 +190,17 @@ incomplete/error receipts, stale binding, rebind versus parameter commit, invali
 receipts. The original C test's nonfinite-sentinel expectation needed to account for the mutating fixture incrementing
 its resistance before checking that sentinel; its initial failed log is preserved. Python lint passes.
 
-Only formatting followed the timed BOSDI implementation. The formatted rebuild's `.text` is byte-identical to the timed
-bridge, SHA256 `115dea43f91b3f5f8a5324fa79a97cf80845924b101556f74e9b8bb692bd41e8`. The post-timing `objcopy` section
-extraction rewrote the two generated observed ELF containers; their pre-extraction hashes and distinct derived-container
-hashes are recorded explicitly in the evidence. No original PR artifact was modified. Generated binaries remain local
-under `build/observability/`.
+Only formatting followed the timed BOSDI implementation in the historical measured build. That formatted rebuild's
+`.text` is byte-identical to the timed bridge, SHA256
+`115dea43f91b3f5f8a5324fa79a97cf80845924b101556f74e9b8bb692bd41e8`. The post-timing `objcopy` section extraction rewrote
+the two generated observed ELF containers; their pre-extraction hashes and distinct derived-container hashes are
+recorded explicitly in the evidence. No original PR artifact was modified. Generated binaries remain local under
+`build/observability/`.
+
+For PR integration, current main `387ed025f054a66ecef3a231eeb9a0e1fd5eb704` was merged after the experiment and the
+merged source passed its Rust unit and standalone observation C-ABI checks. The solve and timing results above remain
+pinned to the measured source at `cced7367a7a012d098e8904e244acf4e55c5b44c`; the merged source was not used to rerun or
+retune the campaign.
 
 For Circulox, optional receipts are reasonable for exact work verification and preparation-aware diagnostic studies.
 Time the required initial policy setter before first-switch admission, retaining a conservative reserve and abstention.

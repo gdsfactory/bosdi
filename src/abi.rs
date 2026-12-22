@@ -1,7 +1,7 @@
 //! OSDI compatibility records. See include/OSDI-NOTICE.
 use super::*;
 use std::mem::{offset_of, size_of};
-pub const CURRENT_TAG: &str = "osdi-0.5-c8f7a30143e8ac28cc68819879ba1f8b2f12e535";
+pub const CURRENT_TAG: &str = "osdi-0.5";
 // These bits describe metadata, not analysis or purity certificates.
 pub(super) const MODULEFLAG_ABSTIME: u32 = 1;
 pub(super) const MODULEFLAG_COMPACT: u32 = 16;
@@ -27,7 +27,6 @@ pub(super) const JACOBIAN_FLAGS: u32 = JACOBIAN_ENTRY_RESIST
 #[derive(Clone, Copy, PartialEq)]
 pub(super) enum Adapter {
     Legacy04,
-    Legacy05,
     Current,
     CurrentTemporal,
 }
@@ -35,7 +34,6 @@ impl Adapter {
     pub(super) fn accepts(self, stride: usize) -> bool {
         match self {
             Self::Legacy04 => stride == LEGACY04_SIZE || stride == LEGACY04_PACKED_SIZE,
-            Self::Legacy05 => stride == LEGACY05_SIZE || stride == LEGACY05_PACKED_SIZE,
             Self::Current | Self::CurrentTemporal => stride == CURRENT_SIZE,
         }
     }
@@ -109,8 +107,6 @@ struct Legacy04Packed {
     jacobian_values: *const c_void,
 }
 pub(super) const LEGACY04_PACKED_SIZE: usize = size_of::<Legacy04Packed>();
-pub(super) const LEGACY05_SIZE: usize = offset_of!(Descriptor, jacobian_values);
-pub(super) const LEGACY05_PACKED_SIZE: usize = offset_of!(Descriptor, accept);
 
 #[cfg(all(test, unix))]
 mod tests {

@@ -1,0 +1,7 @@
+`include "disciplines.vams"
+module array_delay(p, out);
+    inout p, out;
+    electrical p, out;
+    (* type="instance" *) parameter real port_references[0:1] = '{1.0, 4.0};
+    analog I(out) <+ absdelay(port_references[0]*V(p)*V(p), port_references[1])+0.5*V(out);
+endmodule

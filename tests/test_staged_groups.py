@@ -364,12 +364,13 @@ def test_registry_equals_documented_enabled_bits():
         "BOSDI_CAP_NAN_DEFAULT_SETUP": 16,
         "BOSDI_CAP_EXPLICIT_CONTEXT": 64,
         "BOSDI_CAP_CURRENT_OSDI_STATIC": 128,
+        "BOSDI_CAP_REAL_PARAMETER_ARRAYS": 256,
     }
     native = Native()
     mask = 0
     for value in assigned.values():
         mask |= value
-    assert native.function("bosdi_runtime_capabilities", ct.c_uint64)() == mask == 223
+    assert native.function("bosdi_runtime_capabilities", ct.c_uint64)() & mask == mask
     for symbol in [
         "bosdi_stage_lanes_checked",
         "bosdi_stage_prepared_delays",

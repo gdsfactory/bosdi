@@ -8,7 +8,7 @@ extern "C" {
 #endif
 
 /* Model registration and handle lifetime. Version is 4 or 5 (OSDI 0.4/0.5).
- * Parameter values are in descriptor order; NaN selects provider defaults.
+ * Legacy scalar parameter values are in descriptor order; NaN selects defaults.
  * Metadata num_nodes includes all raw unknowns; num_pins is terminal count.
  */
 typedef struct BosdiModelMetadata {
@@ -22,15 +22,15 @@ BosdiModelMetadata load_osdi_library_with_analysis(const char *path, uint32_t ve
 BosdiModelMetadata load_osdi_library_with_simparams(const char *path, uint32_t version,
     double temperature, uint32_t analysis, const char *const *names,
     const double *values, size_t count);
-/* Current experimental 0.5 adapter (capability 128). Existing loaders above
- * deliberately select legacy 0.4/0.5 and reject current strides. Never auto-detect
+/* Current 0.5 adapter (capability 128). Version 5 in the loaders above selects
+ * this same layout at descriptor zero; historical 0.5 layouts reject. Never auto-detect
  * a revision from size. Before calling, the host must verify its approved pack
  * manifest AND artifact hashes and assert the matching artifact ABI tag below.
  * Informational compiler/header strings are not checked by BOSDI. Native shared
  * libraries remain trusted executable code. Index selects one descriptor.
  * Unsupported tag/stride/index/temporal capabilities fail before setup/eval.
  */
-#define BOSDI_CURRENT_OSDI_ABI_TAG "osdi-0.5-c8f7a30143e8ac28cc68819879ba1f8b2f12e535"
+#define BOSDI_CURRENT_OSDI_ABI_TAG "osdi-0.5"
 BosdiModelMetadata bosdi_load_osdi_current(const char *path, const char *artifact_abi_tag,
     size_t descriptor_index, double temperature, uint32_t analysis,
     const char *const *names, const double *values, size_t count);
@@ -170,6 +170,57 @@ typedef void (*BosdiLogCallback)(void *user, size_t lane, const char *message, u
 int32_t bosdi_setup_batch_checked(uint32_t model, size_t count, size_t num_params,
     const double *params, uint64_t *handle, BosdiCallError *error,
     BosdiLogCallback callback, void *user);
+/* Length-aware real parameter transport: capability 256 AND each symbol are
+ * required. ABI v1 remains additive. Assignment lane is a row in this call
+ * (for staging, row k targets lanes[k]); parameter is an OSDI descriptor ID.
+ * value_type must be BOSDI_PARAMETER_REAL and match descriptor flags & 3.
+ * offset/len address values in elements. len must equal max(metadata.len,1).
+ * Metadata len=0 denotes scalar; len>0 denotes a fixed-size array, including
+ * len=1. Elements follow OSDI storage order: source bounds/direction are unknown.
+ * Each (lane,parameter) may appear once. Assignments may share read-only values.
+ * Values must be finite. Omitted descriptors retain compiler defaults; there
+ * are no partial array overrides. No access(SET) occurs for omitted descriptors.
+ * Model and instance real parameters are supported together. Strings, integer
+ * overrides and opvars are rejected by this transport. Scalar-only legacy APIs
+ * retain descriptor-order/NaN defaults, including integer scalar conversion;
+ * legacy setup/staging rejects models containing ANY array descriptor.
+ * All pointer regions must be valid/aligned for the call. Explicit lengths bound
+ * all reads (NULL is allowed only for empty buffers). Outputs/error must not
+ * alias inputs. Caller retains input ownership; BOSDI copies candidate values.
+ * Failed setup publishes no handle. Failed staging leaves the accepted handle,
+ * bindings, prepared data and existing stage tokens unchanged. Successful stage
+ * uses the existing commit/discard APIs and their revision/invalidation rules.
+ * Temporal ABI v2 is separate and still rejects parameter arrays.
+ */
+#define BOSDI_PARAMETER_REAL 0u
+typedef struct BosdiParameterAssignment {
+    size_t lane;
+    uint32_t parameter, value_type;
+    size_t offset, len;
+} BosdiParameterAssignment;
+typedef struct BosdiParameterBatch {
+    const BosdiParameterAssignment *assignments;
+    size_t assignments_len;
+    const double *values;
+    size_t values_len;
+} BosdiParameterBatch;
+typedef struct BosdiParameterMetadata {
+    uint32_t flags;
+    size_t len;
+} BosdiParameterMetadata;
+int32_t bosdi_model_parameter(uint32_t model, uint32_t parameter,
+    BosdiParameterMetadata *out);
+int32_t bosdi_setup_batch_parameters_checked(uint32_t model, size_t count,
+    const BosdiParameterBatch *parameters, uint64_t *handle,
+    BosdiCallError *error, BosdiLogCallback callback, void *user);
+int32_t bosdi_setup_batch_parameters_delays_checked(uint32_t model, size_t count,
+    const BosdiParameterBatch *parameters, const double *voltages,
+    size_t voltages_len, const BosdiEvalContext *context, uint64_t *handle,
+    BosdiCallError *error, BosdiLogCallback callback, void *user);
+int32_t bosdi_stage_lanes_parameters_checked(uint64_t handle, size_t count,
+    const size_t *lanes, const BosdiParameterBatch *parameters,
+    const double *voltages, size_t voltages_len, const BosdiEvalContext *context,
+    uint64_t *stage, BosdiCallError *error, BosdiLogCallback callback, void *user);
 /* Uses the same disjoint raw-entry buffer sizes as a binding. Restores setup
  * snapshots each call, regardless of qualification. Residual-only preserves G/C.
  * Context is required and affects only this call; no bypass caches are consumed.
@@ -266,6 +317,9 @@ bool bosdi_free_model(uint32_t model);
  * 64    BOSDI_CAP_EXPLICIT_CONTEXT           runtime_context_options              CG3
  * 128   BOSDI_CAP_CURRENT_OSDI_STATIC        load_osdi_current, model_coordinate*, CG4
  *                                           model_jacobian_flags
+ * 256   BOSDI_CAP_REAL_PARAMETER_ARRAYS      model_parameter, setup_batch_parameters_checked,
+ *                                           setup_batch_parameters_delays_checked,
+ *                                           stage_lanes_parameters_checked
  * All function names above have the bosdi_ prefix. CG1 is the first local
  * checked-groups candidate (mask 7); CG2 is its integration review follow-up (31).
  * No assigned/reserved registry bit may be reused for another feature.
@@ -276,6 +330,7 @@ bool bosdi_free_model(uint32_t model);
  * shipped, its feature is permanently reassigned bit 32 with new symbols;
  * this runtime does not implement or advertise it. Checked calls restore snapshots.
  */
+#define BOSDI_CAP_REAL_PARAMETER_ARRAYS 256ull
 #define BOSDI_CAP_DELAY_OBSERVATION 1ull
 #define BOSDI_CAP_OBSERVED_WORKERS 2ull
 #define BOSDI_CAP_TRANSACTIONAL_SETUP 4ull

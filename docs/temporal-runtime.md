@@ -1,14 +1,9 @@
 # Current OSDI temporal provider transport
 
-This is the native provider continuation of [PR #2](https://github.com/doplaydo/bosdi/pull/2), based on
-`0aa199e4db4fc6a6bac4d87fde7345b5c0d5bebb`. It implements the provider operations discussed on
-[CircuitSim #417](https://github.com/doplaydo/gdsf-circuitsim/issues/417),
-[#418](https://github.com/doplaydo/gdsf-circuitsim/issues/418) and
-[#419](https://github.com/doplaydo/gdsf-circuitsim/issues/419).
-
-BOSDI transports compiled model state, events and requests. CircuitSim owns numerical integration, timestep selection,
-acceptance, rollback, event localization/scheduling, waveform queues, storage continuity and integration-history
-restart. This change does not modify CircuitSim, enable its BOSDI admission, or qualify browser execution.
+The native provider operations tracked by [BOSDI #48](https://github.com/gdsfactory/bosdi/issues/48) transport compiled
+model state, events and requests. The host owns numerical integration, timestep selection, acceptance, rollback, event
+localization/scheduling, waveform queues, storage continuity and integration-history restart. This change supplies
+provider transport; it does not qualify a host scheduler or browser execution.
 
 ## Negotiation and admission
 
@@ -32,7 +27,7 @@ reports independent feature bits; these do not appear in the ABI-1 query:
 Require the bit **and** corresponding `v2` symbols from [the public C header](../include/bosdi_runtime.h). The temporal
 mask is **32512**. These bits certify the bounded provider operations, not a host scheduler, ramp algorithm or numerical
 analysis implementation. Transition queue/corner/save adjacency and discontinuity/storage-history integration remain
-CircuitSim acceptance cases. Merely providing the output slot does not implement a transition waveform.
+host acceptance cases. Merely providing the output slot does not implement a transition waveform.
 
 Use `bosdi_load_osdi_temporal_v2` with the same exact current artifact tag and host manifest/hash checks described in
 [current-osdi.md](current-osdi.md). The reference remains OpenVAF `c8f7a30143e8ac28cc68819879ba1f8b2f12e535`, header
@@ -102,7 +97,7 @@ implicit "last evaluated" state.
 
 A bound is +infinity for absent, otherwise finite positive. Zero, negative, NaN, -infinity and bounds that cannot
 advance the evaluation time to a finite greater value are errors. The accepted candidate's evaluated request constrains
-the **following interval**. Rejected/estimator requests do not become accepted limits. CircuitSim combines limits across
+the **following interval**. Rejected/estimator requests do not become accepted limits. The host combines limits across
 lanes/providers and user/delay/source/save/event controls and checks the final interval's representability.
 
 The discontinuity order is -1 absent or a nonnegative producer order. Each evaluation captures its own request; no
@@ -116,7 +111,7 @@ transition. Every transition-bearing evaluation requires a finite host-scheduled
 Evaluation reads those drives through the producer; acceptance owns copying pending input and clearing tbegin at dt=0 or
 unchanged input. Observe evaluated tokens before validation to capture posted slots that accept may clear. Transport
 tests exercise delayed/zero-time, rising/falling, changed/unchanged, interrupted and queued input sequences with
-prescribed host drives; they do not qualify CircuitSim's eventual waveform scheduling algorithm.
+prescribed host drives; they do not qualify a host's waveform scheduling algorithm.
 
 Entity IDs are unique stable caller-supplied u64 values, not lane numbers or addresses. Seed derivation is published in
 the C header and exposed through `bosdi_temporal_entity_seed_v2`: xor the run seed with entity plus the SplitMix64
@@ -130,8 +125,8 @@ RNG-state transport, not a noise or Monte Carlo analysis API.
 Use Pixi and the producer paths from [current-osdi.md](current-osdi.md). In addition to its commands:
 
 ```bash
-BOSDI_OPENVAF_CURRENT=/home/cdaunt/code/openvaf-r/OpenVAF-osdi05-release/target/release/openvaf-r \
-BOSDI_REFERENCE_HEADER=/home/cdaunt/code/openvaf-r/OpenVAF-osdi05-release/openvaf/osdi/header/osdi_0_5.h \
+BOSDI_OPENVAF_CURRENT=/path/to/current/openvaf-r \
+BOSDI_REFERENCE_HEADER=/path/to/current/osdi_0_5.h \
 pixi run pytest tests/test_temporal_runtime.py -q
 ```
 
@@ -143,8 +138,8 @@ static F/Q/JF/JQ, residual-only, fixed-delay, setup/rebind and concurrent-worker
 
 Libraries remain trusted native executable code. This byte-snapshot transport qualifies the pinned producer's inline
 state; it does not support arbitrary provider-owned heap resources/pointers. No SIMD, opaque parameter AD, general
-Verilog-AMS, browser admission or CircuitSim solver integration is implied. Other architectures need independent layout
-and producer qualification.
+Verilog-AMS, browser admission or host solver integration is implied. Other architectures need independent layout and
+producer qualification.
 
 ## Verification and separate simplify review
 
@@ -155,11 +150,11 @@ diagnostics. It also closed drive/output aliasing and explicitly rejected combin
 combination is qualified. The existing ABI-1 capability-registry test remains unchanged; temporal constants have their
 own namespace.
 
-The original source branch passed 636 Python tests (35 skipped), including 38 temporal tests, and 6 Rust tests. After
-integration onto gdsfactory base commit `d81e5beaa504f4ffd064ddfe64b7166a9ad29618`, the rebuilt implementation passed
-**637 Python tests** (35 skipped) and **6 Rust tests**. The full suite includes the base branch's hidden-symbol
-Jacobian-pair regression. The extended layout check compares all seven upstream transition offsets plus the new BOSDI
-context/request layouts against independently compiled C declarations, using the exact pinned upstream header.
+The temporal implementation passed 636 Python tests (35 skipped), including 38 temporal tests, and 6 Rust tests. The
+integrated implementation passed **637 Python tests** (35 skipped) and **6 Rust tests**. The full suite includes the
+base branch's hidden-symbol Jacobian-pair regression. The extended layout check compares all seven upstream transition
+offsets plus the new BOSDI context/request layouts against independently compiled C declarations, using the exact pinned
+upstream header.
 
 The integrated wheel built successfully and passed isolated installed-wheel smoke. Installed-extension checks exercised
 current scalar/batch F/Q/JF/JQ, metadata, setup/rebind, fatal errors and concurrent workers, plus temporal rejection,
@@ -167,7 +162,4 @@ cancellation, private virtual stages, atomic multi-session publication, seed rep
 dt, full/compact filtered events and transition/discontinuity transport. The extension path was verified to be inside
 the isolated environment, not the source checkout. Only x86-64 Linux was executed.
 
-The source changes came from commits `0aa199e4db4fc6a6bac4d87fde7345b5c0d5bebb` (current ABI),
-`ec284681c3a8fc21c1a3ec9b8d451803f9d396a6` (temporal provider) and `32568047c70bdd95638f8dc6141fb3741def2d6d` (CI worker
-and lookup fixes). They were integrated on top of the gdsfactory checked-delay-groups base above. Reproduction output is
-retained in `build/gdsfactory-provider-{build,rust,pytest,wheel,wheel-smoke,installed}.log`.
+Reproduction output is retained in `build/gdsfactory-provider-{build,rust,pytest,wheel,wheel-smoke,installed}.log`.

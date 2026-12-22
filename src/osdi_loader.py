@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 import jax.numpy as jnp
 import osdi_shim_nb
 
+CURRENT_ABI = "osdi-0.5"
 _VERSION_MAP = {"0.4": 4, "0.5": 5}
 _REGISTRATION_LOCK = RLock()
 
@@ -101,7 +102,9 @@ def load_osdi_model(
 
     Args:
         osdi_filepath: Path to the .osdi ELF binary.
-        version:       OSDI standard version to use ("0.4" or "0.5").
+        version:       OSDI version ("0.4" or "0.5"). Version "0.5" requires
+                       the current layout. Current Python loading supports
+                       scalar parameters; arrays use the checked native API.
         analysis:      Immutable evaluation mode: dc, ac, or tran. The default
                        ac retains the full current/charge stamp API. dc disables
                        integration to impose idt initial-value equations.
@@ -174,9 +177,8 @@ def _load_registration(
     """Cache native registration IDs across descriptor and circuit lifetimes."""
     version_int = _VERSION_MAP[version]
     modes = {"dc": 0, "ac": 1, "tran": 2}
-    meta = osdi_shim_nb.load_osdi_library(
-        path, version_int, temperature, modes[analysis], dict(simparams)
-    )
+    args = (path, version_int, temperature, modes[analysis], dict(simparams))
+    meta = osdi_shim_nb.load_osdi_library(*args)
 
     if not meta.success:
         detail = osdi_shim_nb.get_last_error()

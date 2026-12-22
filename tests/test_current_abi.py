@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import threading
 
 import numpy as np
@@ -17,7 +18,18 @@ import test_embedder_runtime as embedder
 from test_embedder_runtime import CALLBACK, Context, Error
 
 ROOT = Path(__file__).parent
-TAG = b"osdi-0.5-c8f7a30143e8ac28cc68819879ba1f8b2f12e535"
+TAG = b"osdi-0.5"
+
+
+def test_current_fixture_header_is_generated():
+    subprocess.run(
+        [
+            sys.executable,
+            str(ROOT.parent / "scripts/generate_fixture_header.py"),
+            "--check",
+        ],
+        check=True,
+    )
 
 
 def current_loader(n):
@@ -133,8 +145,13 @@ def test_poison_descriptor_rejected_before_access(compile_fixture, size):
 def test_adapter_selection_and_multiple_descriptors(compile_fixture):
     n = Native()
     path = compile_fixture()
-    assert not n.load(str(path).encode(), 5, 300, 0).success
+    standard = n.load(str(path).encode(), 5, 300, 0)
+    assert standard.success
+    assert n.function("bosdi_free_model", ct.c_bool, ct.c_uint32)(standard.id)
     assert not load(n, path, tag=b"osdi-0.5-future-same-size").success
+    assert not load(
+        n, path, tag=b"osdi-0.5-c8f7a30143e8ac28cc68819879ba1f8b2f12e535"
+    ).success
     assert not load(n, path, index=3).success
     release = n.function("bosdi_free_model", ct.c_bool, ct.c_uint32)
     for i in [0, 1, 2]:
@@ -620,3 +637,35 @@ def test_current_staged_parameter_refresh_and_rebind(bridge):
         np.testing.assert_allclose(arrays[3][:, 0], [1e-9, 3e-9])
     finally:
         b.native.function("bosdi_discard_stage", None, U64)(token)
+
+
+def test_public_python_loader_current_version_and_context(producer):
+    from osdi_loader import load_osdi_model
+    from osdi_jax import osdi_eval_with_handle, osdi_setup_batch
+    import jax.numpy as jnp
+
+    _, path, _ = producer
+    model = load_osdi_model(
+        str(path), version="0.5", analysis="ac", simparams={"gmin": 0.5}
+    )
+    assert model.osdi_version == "0.5"
+    params = np.full((2, model.num_params), np.nan)
+    handle = osdi_setup_batch(model.id, params)
+    try:
+        f, jf, q, jq, _ = osdi_eval_with_handle(
+            handle, jnp.array([[1.0, 0.0], [2.0, 0.0]]), jnp.empty((2, 0))
+        )
+        np.testing.assert_allclose(np.asarray(f)[:, 0], [0.0035, 0.007])
+        np.testing.assert_allclose(np.asarray(q)[:, 0], [7e-9, 1.4e-8])
+        np.testing.assert_allclose(
+            np.asarray(jf).reshape(2, 2, 2)[:, 0, 0], [0.0035, 0.0035]
+        )
+        np.testing.assert_allclose(
+            np.asarray(jq).reshape(2, 2, 2)[:, 0, 0], [7e-9, 7e-9]
+        )
+    finally:
+        handle.free()
+    with pytest.raises(ValueError, match="Unknown OSDI version"):
+        load_osdi_model(
+            str(path), version="osdi-0.5-c8f7a30143e8ac28cc68819879ba1f8b2f12e535"
+        )

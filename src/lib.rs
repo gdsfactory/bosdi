@@ -19,6 +19,7 @@ mod checked_runtime;
 mod observation;
 mod delay_runtime;
 mod staged_runtime;
+pub mod parameter_runtime;
 mod temporal_runtime;
 #[cfg(test)]
 static RUNTIME_TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
@@ -336,6 +337,7 @@ struct LoadedOsdi {
     pub given_flag_inst:      GivenFlagInstFn,
     /// param_opvar[i].flags for i in 0..num_params (kind + type bits).
     pub param_flags:          Vec<u32>,
+    pub param_lens: Vec<usize>,
     // Jacobian entry pairs — used to route write_jacobian output to terminal
     // pairs in the dense num_terminals^2 output matrix.
     /// (node_1, node_2) for each resistive Jacobian entry, in write order.
@@ -454,7 +456,7 @@ pub extern "C" fn load_osdi_library_with_simparams(
     path_ptr: *const c_char, version: u32, temperature: f64, analysis: u32,
     names: *const *const c_char, values: *const f64, count: usize,
 ) -> ModelMetadata {
-    load_selected(path_ptr, version, temperature, analysis, names, values, count, if version == 4 { abi::Adapter::Legacy04 } else { abi::Adapter::Legacy05 }, 0)
+    load_selected(path_ptr, version, temperature, analysis, names, values, count, if version == 4 { abi::Adapter::Legacy04 } else { abi::Adapter::Current }, 0)
 }
 
 /// The caller checks approved manifest/artifact hashes before asserting this tag.
@@ -659,6 +661,14 @@ fn load_selected(
     let param_flags: Vec<u32> = (0..num_params as usize).map(|i| {
         unsafe { read_u32(param_opvar_ptr.add(i * std::mem::size_of::<OsdiParamOpvar>()), std::mem::offset_of!(OsdiParamOpvar, flags)) }
     }).collect();
+    let param_lens: Vec<usize> = (0..num_params as usize).map(|i| unsafe {
+        read_u32(param_opvar_ptr.add(i * std::mem::size_of::<OsdiParamOpvar>()), std::mem::offset_of!(OsdiParamOpvar, len)) as usize
+    }).collect();
+    // OSDI uses len=0 for scalars; positive len denotes array storage.
+    if param_lens.iter().try_fold(0usize, |n, &len| n.checked_add(len.max(1)))
+        .is_none_or(|n| n > isize::MAX as usize / 8) {
+        set_last_error("parameter element count overflow".into()); return fail();
+    }
     // Also cache the canonical (alias 0) parameter name for each OSDI param.
     // OsdiParamOpvar.name is a char** at offset +0; name[0] is the canonical name.
     let param_names: Vec<String> = (0..num_params as usize).map(|i| unsafe {
@@ -858,6 +868,7 @@ fn load_selected(
         given_flag_model,
         given_flag_inst,
         param_flags,
+        param_lens,
         resist_jac_pairs,
         react_jac_pairs,
         collapsible_pairs,
@@ -1100,9 +1111,13 @@ thread_local! {
 /// Caller is responsible for sizing: model_data = m.model_size bytes (zeroed),
 /// inst_data = m.instance_size bytes (zeroed).
 fn setup_device(m: &LoadedOsdi, param: &[f64], model_data: &mut [u8], inst_data: &mut [u8]) {
-    setup_device_seeded(m, param, model_data, inst_data, None)
+    if m.param_lens.iter().any(|&n| n != 0) {
+        checked_runtime::fail(b"array parameters require length-aware setup");
+        return;
+    }
+    setup_device_seeded(m, param, model_data, inst_data, None, false)
 }
-fn setup_device_seeded(m: &LoadedOsdi, param: &[f64], model_data: &mut [u8], inst_data: &mut [u8], seed: Option<u32>) {
+fn setup_device_seeded(m: &LoadedOsdi, param: &[f64], model_data: &mut [u8], inst_data: &mut [u8], seed: Option<u32>, strict_parameters: bool) {
     debug_assert_eq!(model_data.len(), m.model_size);
     debug_assert_eq!(inst_data.len(), m.instance_size);
 
@@ -1117,7 +1132,8 @@ fn setup_device_seeded(m: &LoadedOsdi, param: &[f64], model_data: &mut [u8], ins
     let inst_ptr  = inst_data.as_mut_ptr() as *mut c_void;
 
     // Helper: write one param via access() + given_flag_*().
-    let write_param = |i: usize, val: f64, kind: u32, ty: u32| {
+    let write_param = |i: usize, values: &[f64], kind: u32, ty: u32| {
+        let val = values[0];
         if val.is_nan()            { return; }  // NaN → Verilog-A default
         if kind == PARA_KIND_OPVAR { return; }  // output-only
         if ty   == PARA_TY_STR     { return; }  // can't map str from f64 array
@@ -1129,13 +1145,23 @@ fn setup_device_seeded(m: &LoadedOsdi, param: &[f64], model_data: &mut [u8], ins
         };
 
         let ptr = unsafe { (m.access)(inst_ptr, model_ptr, i as u32, access_flags) };
-        if ptr.is_null() { return; }
+        if ptr.is_null() {
+            if strict_parameters { checked_runtime::fail(b"null OSDI parameter access"); }
+            return;
+        }
+        let (base, size) = if kind == PARA_KIND_MODEL { (model_ptr as usize, model_data.len()) } else { (inst_ptr as usize, inst_data.len()) };
+        let width = if ty == PARA_TY_INT { 4 } else { 8 };
+        if (ptr as usize).checked_sub(base).and_then(|off| off.checked_add(values.len() * width)).is_none_or(|end| end > size)
+            || ptr as usize % width != 0 {
+            checked_runtime::fail(b"OSDI parameter access outside storage");
+            return;
+        }
 
         unsafe {
             if ty == PARA_TY_INT {
                 *(ptr as *mut i32) = val as i32;
             } else {
-                *(ptr as *mut f64) = val;
+                std::ptr::copy_nonoverlapping(values.as_ptr(), ptr as *mut f64, values.len());
             }
         }
 
@@ -1147,11 +1173,11 @@ fn setup_device_seeded(m: &LoadedOsdi, param: &[f64], model_data: &mut [u8], ins
     };
 
     // Pass 1: model params
-    for (i, &val) in param.iter().enumerate() {
-        let flags = match m.param_flags.get(i) { Some(&f) => f, None => break };
+    for (i, values) in parameter_runtime::rows(m, param) {
+        let flags = m.param_flags[i];
         let kind = flags & PARA_KIND_MASK;
         if kind != PARA_KIND_MODEL { continue; }
-        write_param(i, val, kind, flags & PARA_TY_MASK);
+        write_param(i, values, kind, flags & PARA_TY_MASK);
     }
 
     // Setup functions may call $simparam just like eval(). Supply a valid
@@ -1173,11 +1199,11 @@ fn setup_device_seeded(m: &LoadedOsdi, param: &[f64], model_data: &mut [u8], ins
     if failed { return; }
 
     // Pass 2: instance params (after setup_model, before setup_instance)
-    for (i, &val) in param.iter().enumerate() {
-        let flags = match m.param_flags.get(i) { Some(&f) => f, None => break };
+    for (i, values) in parameter_runtime::rows(m, param) {
+        let flags = m.param_flags[i];
         let kind = flags & PARA_KIND_MASK;
         if kind != PARA_KIND_INST { continue; }
-        write_param(i, val, kind, flags & PARA_TY_MASK);
+        write_param(i, values, kind, flags & PARA_TY_MASK);
     }
 
     let mut init2 = OsdiInitInfo { flags: u32::from(seed.is_some()), entity_seed: seed.unwrap_or(0), ..Default::default() };
@@ -1577,6 +1603,10 @@ pub extern "C" fn batched_osdi_eval_ffi(
     let registry = OSDI_REGISTRY.read().unwrap();
     let m = registry.get(&model_id).expect("Unknown OSDI model ID");
     if m.temporal.is_some() { set_last_error("OSDI: temporal registration requires ABI 2".into()); return; }
+    if m.param_lens.iter().any(|&n| n != 0) {
+        set_last_error("OSDI: array parameters require length-aware checked setup".into());
+        return;
+    }
 
     // jac_size always matches Python's allocation: num_pins^2.
     let jac_size = num_pins * num_pins;
@@ -1691,6 +1721,10 @@ pub extern "C" fn batched_osdi_residual_eval_ffi(
     let registry = OSDI_REGISTRY.read().unwrap();
     let m = registry.get(&model_id).expect("Unknown OSDI model ID");
     if m.temporal.is_some() { set_last_error("OSDI: temporal registration requires ABI 2".into()); return; }
+    if m.param_lens.iter().any(|&n| n != 0) {
+        set_last_error("OSDI: array parameters require length-aware checked setup".into());
+        return;
+    }
 
     let voltages = unsafe { std::slice::from_raw_parts(voltages_ptr, num_devices * num_pins) };
     let params   = unsafe { std::slice::from_raw_parts(params_ptr,   num_devices * num_params) };
@@ -1825,6 +1859,10 @@ pub extern "C" fn osdi_setup_batch_ffi(
     };
 
     if m.temporal.is_some() { return 0; }
+    if m.param_lens.iter().any(|&n| n != 0) {
+        set_last_error("OSDI: array parameters require length-aware checked setup".into());
+        return 0;
+    }
 
     let params = if num_devices * num_params == 0 { &[] } else {
         unsafe { std::slice::from_raw_parts(params_ptr, num_devices * num_params) }

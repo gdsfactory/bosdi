@@ -31,12 +31,19 @@ def test_invalid_release_tags(tag):
         release.release_version(tag)
 
 
-def distributions(directory, version="0.1.8", metadata_version=None):
+def distributions(
+    directory, version="0.1.8", metadata_version=None, native=True, discovery=True
+):
     metadata = f"Metadata-Version: 2.1\nName: bosdi\nVersion: {metadata_version or version}\n".encode()
     with zipfile.ZipFile(
         directory / f"bosdi-{version}-cp313-cp313-linux_x86_64.whl", "w"
     ) as archive:
         archive.writestr(f"bosdi-{version}.dist-info/METADATA", metadata)
+        if native:
+            archive.writestr("bosdi/libbosdi.so", b"native runtime fixture")
+        if discovery:
+            archive.writestr("bosdi/runtime.py", b"discovery fixture")
+
     with tarfile.open(directory / f"bosdi-{version}.tar.gz", "w:gz") as archive:
         member = tarfile.TarInfo(f"bosdi-{version}/PKG-INFO")
         member.size = len(metadata)
@@ -81,4 +88,11 @@ def test_generated_or_external_test_artifacts_rejected(tmp_path, entry):
             member.size = len(content)
             archive.addfile(member, io.BytesIO(content))
     with pytest.raises(ValueError, match="Generated or external"):
+        release.validate_dist(tmp_path, Version("0.1.8"))
+
+
+@pytest.mark.parametrize("missing", ["native", "discovery"])
+def test_native_distribution_required(tmp_path, missing):
+    distributions(tmp_path, **{missing: False})
+    with pytest.raises(ValueError, match="Missing"):
         release.validate_dist(tmp_path, Version("0.1.8"))

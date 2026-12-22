@@ -1,0 +1,383 @@
+{
+  "schema_version": 1,
+  "observed_at": "2026-12-19T15:54:35.684869+00:00",
+  "status": "uncommitted source candidate; locally qualified installed sdist-built wheel; no publication or pin promotion",
+  "source": {
+    "base_revision": "23c2c5562f9dc9b7f3da6b9bc513e4481d898f2e",
+    "initial_clean_revision": "f679864",
+    "patch": "build/native-qualification/source.patch",
+    "patch_sha256": "c00d41f9e169be064c1f3e68e6c2439d9fe39a9268dcd04575e6ead8a5be5fbe",
+    "changed_file_sha256": {
+      ".github/workflows/release.yml": "7756acaaf8b5d8496698e9c77d861af2f6ef3c4c45d3c43f07d71af570044d65",
+      ".github/workflows/test.yml": "9ff3bec6cdcb473e2a94d5d6e25957c8256cf85c922b36f95e173346fb821a25",
+      "Cargo.toml": "3ca8537bd16b16ce4ea854851d3f97512518a5da8ea9011444f3b73412296a06",
+      "MANIFEST.in": "c9fd69e777aa32d739a6056c191d7bb460d8752e29d137f10772fe4c4b1f1e22",
+      "README.md": "81890e1cff0349b4c84d179f899da940c8a199d2381ffc575246c45907329f86",
+      "scripts/release.py": "775ca02d5b832cfd0bb1b5abf69e12994a8856d255e71cf872b07c8ddc2cef40",
+      "scripts/smoke_wheel.py": "ef30b9c8bee2a93b2e8132944ed214eb70b4119e1fa3dfd80ba57ed7919feeca",
+      "setup.py": "2dddf55862d71d9616ece68e8a631d9da7dd0be4908287e531f6e0295d53663b",
+      "tests/fixtures/temporal_smoke.c": "44b8ed189f03847e4f501b477baf698dabe44f8977cf08059c9a3fb18ff92a77",
+      "tests/test_parameter_arrays.py": "e196cf10c740d5b7891b072be4688d887f6907c1015e8b0ab2a47973d2328cd7",
+      "tests/test_release.py": "51e2e91592a2ca0b0bb77dec70d88ca1b553df0a36653f21afcc6933a8b8f630",
+      "tests/test_staged_groups.py": "dfd19506c7d725521742a430b2a3443f5276cf54fc1d2b59b5fc20043b73b2e0",
+      "tests/test_temporal_runtime.py": "347b4117cbdb2aeba28f6227061230058e690df6ba07f9b7bf923a70bf9f7fed",
+      "scripts/native_runtime_smoke.c": "0f18008d5ffabaa009c4d87269ade9586f7d22f19dcc1ab254b5bfbdf68e1d56",
+      "src/bosdi/runtime.py": "ecd7465298b02f775f7b5b6ddde2f9d52010cd88dbcdd1f8757517ce60516ed2",
+      "docs/native-runtime.md": "1c5acd14044deb37d33e53b7100aa3eab5b4fbc3ebab70364ac63f5c7a15c4da"
+    },
+    "runtime_sources_header_cpp_and_cargo_lock_unchanged_from_release": true,
+    "build_source": {
+      "sdist": "bosdi-0.1.11.dev0+g23c2c5562.d20261219.tar.gz",
+      "sha256": "13ca02e86c980b2e3da0c24aea0b2b93270d5876b416357c6ec7b6da1bbc523d",
+      "code_inputs_match_current_worktree": true
+    }
+  },
+  "platform": {
+    "qualified": "Linux x86_64 CPython 3.13 local linux_x86_64 wheel",
+    "host": "Linux-7.1.5-76070105-generic-x86_64-with-glibc2.39",
+    "python": "3.13.12 | packaged by conda-forge | (main, Feb  5 2026, 05:53:46) [GCC 14.3.0]",
+    "rustc": "rustc 1.94.0 (4a4ef493e 2026-03-02)",
+    "cc": "cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+    "libc": ["glibc", "2.39"],
+    "not_qualified": [
+      "CPython 3.12",
+      "repaired manylinux baseline",
+      "macOS ARM64",
+      "Windows AMD64",
+      "browser",
+      "full legacy catalog/integration suites"
+    ]
+  },
+  "artifacts": {
+    "bosdi-0.1.11.dev0+g23c2c5562.d20261219-cp313-cp313-linux_x86_64.whl": {
+      "path": "build/native-qualification/final-dist/bosdi-0.1.11.dev0+g23c2c5562.d20261219-cp313-cp313-linux_x86_64.whl",
+      "sha256": "cb29e1724af540c801c7997e4676ab16e775649e7d3798ac22a4ff1e61bcbfba",
+      "bytes": 2635100
+    },
+    "bosdi-0.1.11.dev0+g23c2c5562.d20261219.tar.gz": {
+      "path": "build/native-qualification/final-dist/bosdi-0.1.11.dev0+g23c2c5562.d20261219.tar.gz",
+      "sha256": "13ca02e86c980b2e3da0c24aea0b2b93270d5876b416357c6ec7b6da1bbc523d",
+      "bytes": 1167858
+    }
+  },
+  "installed": {
+    "venv": "/home/cdaunt/.codex/worktrees/c49b3839-5d9c-48ce-820c-db778adb040a/bosdi/build/native-qualification/venv",
+    "system_site_packages": false,
+    "version": "0.1.11.dev0+g23c2c5562.d20261219",
+    "library": "/home/cdaunt/.codex/worktrees/c49b3839-5d9c-48ce-820c-db778adb040a/bosdi/build/native-qualification/venv/lib/python3.13/site-packages/bosdi/libbosdi.so",
+    "library_sha256": "ab76f492aba2372bab0aa8064548551b214af108156b98f7b2c4d4594c8ddec8",
+    "extension": "/home/cdaunt/.codex/worktrees/c49b3839-5d9c-48ce-820c-db778adb040a/bosdi/build/native-qualification/venv/lib/python3.13/site-packages/osdi_shim_nb.cpython-313-x86_64-linux-gnu.so",
+    "extension_sha256": "465aee193ba1dd74e19ccb52e430d2dfd562949c2c864cb2161c72bbf5d702cf",
+    "native_only_venv": "/home/cdaunt/.codex/worktrees/c49b3839-5d9c-48ce-820c-db778adb040a/bosdi/build/native-qualification/native-only",
+    "native_only_library_sha256": "ab76f492aba2372bab0aa8064548551b214af108156b98f7b2c4d4594c8ddec8",
+    "standalone_process": "cc scripts/native_runtime_smoke.c -ldl; dlopen RTLD_NOW | RTLD_LOCAL; no Python initialized",
+    "undefined_python_symbols": 0,
+    "runtime_abi": 1,
+    "observed_capabilities": 479,
+    "required_bits": 384,
+    "loader": "bosdi_load_osdi_current",
+    "current_osdi_abi_tag": "osdi-0.5-c8f7a30143e8ac28cc68819879ba1f8b2f12e535",
+    "parameter_symbols": [
+      "bosdi_model_parameter",
+      "bosdi_setup_batch_parameters_checked",
+      "bosdi_setup_batch_parameters_delays_checked",
+      "bosdi_stage_lanes_parameters_checked"
+    ],
+    "extension_only_negative": "standalone dlopen expected exit 3: undefined symbol PyExc_ValueError"
+  },
+  "consumers": {
+    "circulox": {
+      "revision": "0a031f538f29b6e92ba9f72855d86823b3000698",
+      "pr": "https://github.com/doplaydo/gdsf-circuitsim/pull/429",
+      "source_export": "build/native-qualification/circulox-source",
+      "wheel": {
+        "gdsf_circuitsim-0.1.0a1-cp312-abi3-manylinux_2_35_x86_64.whl": "db3e21c6fc6b5175cbe3d008163e80f8260ed877f761a990d5b60baeafbbb07e"
+      },
+      "extension": "/home/cdaunt/.codex/worktrees/c49b3839-5d9c-48ce-820c-db778adb040a/bosdi/build/native-qualification/venv/lib/python3.13/site-packages/gdsf_circuitsim/_native.abi3.so",
+      "extension_sha256": "efa69ac2638d438d3c24fcb3a5374d6a2c3b4a214d17b61e8163f6e033491954",
+      "runner_sha256": "19aeb15977bacac17574a41fba83b7d1ad066daea8a52af47a7d465caace37ba",
+      "fresh_installed_python": {
+        "passed_comparisons": 497,
+        "expected_rejections": 15,
+        "receipt": "build/native-qualification/final-array-routes/receipt.json",
+        "receipt_sha256": "8d1840984af6ffd9722f9751e79e463853fe92e84b642c169ff700e8c6b3077a",
+        "manifest_sha256": "40817afcc09624b3b28ae05e4139de0baaf3e2836f3fbb79cd813d7f26fc837d",
+        "route_provenance": {
+          "sweep": {
+            "analysis": "dc",
+            "calls": 52,
+            "group_providers": {
+              "bosdi": 104
+            },
+            "scalar_reasons": []
+          },
+          "dc_sweep_prepare": {
+            "analysis": "dc",
+            "calls": 3,
+            "group_providers": {
+              "bosdi": 6
+            },
+            "scalar_reasons": []
+          },
+          "sp": {
+            "analysis": "ac",
+            "calls": 17,
+            "group_providers": {
+              "bosdi": 34
+            },
+            "scalar_reasons": []
+          },
+          "ac": {
+            "analysis": "ac",
+            "calls": 116,
+            "group_providers": {
+              "bosdi": 232
+            },
+            "scalar_reasons": []
+          },
+          "transient": {
+            "analysis": "transient",
+            "calls": 2,
+            "group_providers": {
+              "bosdi": 3,
+              "scalar": 1
+            },
+            "scalar_reasons": [
+              "BOSDI accepted-history delay evaluation remains unqualified; select scalar OSDI for transient"
+            ]
+          }
+        },
+        "hb_qualified": false
+      },
+      "public_rust": "1 passed; pinned installed library and manifest; backend_selection asserted bosdi",
+      "engine": "18 passed: osdi_parameter_arrays (6), osdi_current_abi (2), osdi_bound_step (10); includes capability/every-symbol rejection"
+    },
+    "gpdk": {
+      "revision": "881073a4dff738e7f9142648ebba0e84c41ddb9b",
+      "source_migration": false,
+      "input_source_sha256": {
+        "attenuator.va": "f324178ccdd281c68ceb9b93063725bdf92622df162de539634c8584a75f398e",
+        "combiner.va": "c9c2fe8526f64e986062e2faa190c88cef3d78711c3b464b0475320924debdb7",
+        "complex_linear_attenuator.va": "ce764b1ce3bfa9f0b07ec229406a8b845be45764686f60e7caa9a39001f763bd",
+        "coupler.va": "6110dcf8f944fcd474919e3f488b310818cfe907e3cb1356e6e416f6cd1a573e",
+        "edfa.va": "3f3249ff3ab686efc9b471be9856bf5ece373fc3a409e40805b5e32b065dc233",
+        "examples/inline_table/device.va": "ba03b0dbe1125409d6c74e112821a2f3bbb72222055e8360e77d9acb4e8d251a",
+        "examples/inline_table/s2p_table.vams": "49845d92912032b30154bb324d1a75b7a5104bd9c8d0312604233c48a39c38de",
+        "examples/wave_helpers/asymmetric.va": "b01e36bb932dcf1f579c46d04486c4bb298a3b30e55dd72f38b87296cee3add2",
+        "examples/wave_helpers/attenuator.va": "fe1e3bb20ccb57faf23a1f3c35532a277ca75e2ccbe2034b184bf435f6a79420",
+        "examples/wave_helpers/constant_waveguide.va": "195a83c892456e2c9ebf965cc252f3fad66798b1e90fc3bd84fd41123f42b095",
+        "examples/wave_helpers/coupler.va": "576484f62d4cc8a825208cb441873a442278bbf8767bc88d6a601841ad4694e2",
+        "examples/wave_helpers/matched_source.va": "ff7f5124afed6bf41ae6c739eeeb1de0d18952364dbb0befa797f66c190a35ff",
+        "examples/wave_helpers/rc_source.va": "96b164d0cb526129a411c71b0990911e3101f8e6a7c437be6083e6e067775c1d",
+        "examples/wave_helpers/reflector.va": "5422574028c846cf221fe5c750d18e754a6457c23b65d29c3d9f058a9c46fbf6",
+        "examples/wave_helpers/source.va": "f86ad8bbae30162b4458cec1c796f37e0c51ff9b578edd5c74921129a61cbb4c",
+        "examples/wave_helpers/waveguide.va": "32761b4b55703a128ae6d18c2192bf789612e1e0af3daaeaf030aa4c196e8d12",
+        "isolator.va": "63a8a903f0a6dc47673a1c424e2291b1eb8da811d7153615a8651c30aa09c746",
+        "laser.va": "1bda95a2aaccf5fa8ea57811df38e72e2765c8295ada079a26085646b9f793de",
+        "legacy_reflective_splitter.va": "452276a121ed07d4fe1c6b9404ec5b1d781f8a23362d0dcd2b6263b491bf2441",
+        "loopback.va": "f01038a7187d48548ebe8ddf266461992a29f43b1beaf45fb764d58a296ec3ec",
+        "mirror.va": "d30fce878e8bfa1550a688db7b8ff8a7383895cc2414cb9e7b91600a4242afa5",
+        "nonlinear_attenuator.va": "dbb64835f8ca426264baa89c334397ea47abf4290682a60efa407430c0713763",
+        "optical_math.vams": "00c822bd81eecacfb5f3ee57b2a3c32d2a86973380ef55875bf440da56eaafe5",
+        "optical_waves.vams": "d40111df6f17e134612e224104934a9f46dc48de6859acb11bd263c8174934dd",
+        "pcw.va": "1dfcd0bb84967714f0e2911e2644a4e728c5506d3cbd9725255a4c517debd7a1",
+        "pcw_phase_modulator.va": "dbd9e3a3b0d94d75edc8875c6069914823face3303a7cf5f23795c7ace6bdfea",
+        "phase_modulator.va": "2f755bc8a1f90bb91fabf6676a58bf903b0f6d175d20ac361d58299c14eec4e2",
+        "phase_shifter.va": "fdcf0ffaf4fa510ee14ab2325c862e996409133d8ea9f32ecd549fc929a9e97d",
+        "photodetector.va": "cebd428488aa2492ac82df3df0b090cd4247481fb6b31a4ed7dee5a9421c445e",
+        "photonic_disciplines.vams": "bb3d263ce90d9eae24785c13a8beaca18e1f422df6707e9d890cae48613294ba",
+        "push_pull_mzm.va": "cafa90a55d12895b0d011392fe71bad9796e4db5141a71ba4ca1101f5231c523",
+        "source.va": "9f49d151cabd3080c42e541c2e7213f85930410c7040d0ed1c061ecc45d4e20d",
+        "splitter.va": "b5c0806ac0926ad296f155a8875b19cc9fb9c5089a609807841825c08a8c452e",
+        "terminator.va": "940cbebf81cf00a7ed74ca8a874034c47a966e493c873db4a6dc02cde448cacc",
+        "tunable_filter.va": "47f84fff778e80bb94001d3eb4026e44b5a919944b415b7cbecf89714b6723c3",
+        "waveguide.va": "ba4bad01e0acc854ebe4ba913186b8442a731a5659ad5dbe2baba41057301822"
+      },
+      "compiled_artifact_and_manifest_hashes": "full final-array-routes/receipt.json and manifest.json; pinned by receipt/manifest digests above"
+    }
+  },
+  "prerequisites": {
+    "array_compiler": {
+      "path": "/home/cdaunt/code/openvaf-r/OpenVAF-gdsf/target/release/openvaf-r",
+      "source_revision_from_existing_producer_record": "89462f3d2f0d4754606449f51669d782b6966770",
+      "checkout_head_now": "00c2906f951f02785044b4b6ff5409a6f6623030",
+      "sha256": "b8b9168c2baabcd2d0878c98b24a8fa8e24b5168d15148f68ae335dcc27438af",
+      "qualification_used_binary_sha256_not_current_checkout_head": true
+    },
+    "legacy_delay_compiler": {
+      "path": "/home/cdaunt/code/openvaf-r/OpenVAF/target/release/openvaf-r",
+      "checkout_revision": "aec936732691cd9e5e2cbe371547f6ab718b933f",
+      "sha256": "ba8d8efb673817b08954a0f80ac36908b862aa7fddb2635f8ac5716c86adbcb8",
+      "descriptor_bytes": 368
+    },
+    "legacy_existing_fixtures": {
+      "origin": "/home/cdaunt/code/bosdi/tests/compiled_osdi; historical regression data, not fresh-array qualification",
+      "sha256": {
+        "psp103v4_psp103.osdi": "4b8122a10298046ba160e1197dfa112907eca65dad15302fea031903becfd742",
+        "resistor.osdi": "e435551cf960d5af32a9fee78d7a6b2dd453ebb0cc47376cfaa2def43e94b1d5",
+        "resistor_va.osdi": "56936191e7ddff2d53360c43f3204fec6df967f0fbe28e7123b2f00e71ad18c1"
+      }
+    },
+    "fresh_array_probe_sha256": {
+      "nonlinear.osdi": "55685a0b441c1016a5618c2ac5063c1d72e09d209f8cb23018e7adcb702199db",
+      "delay.osdi": "da5f9d8485b9288026811980c4b51fd424d1fb69ff4f3cf93d459142c772f4f0"
+    }
+  },
+  "checks": {
+    "independent_runtime_array_suite": "27 passed; no skips",
+    "installed_extension_targeted_suite": "216 passed; 5 expected fixture-shape skips",
+    "rust_unit_tests": "6 passed",
+    "full_dependency_fresh_smoke": "passed; legacy resistor JAX dc/ac/tran included",
+    "native_only_fresh_smoke": "passed; no Python runtime dependencies installed",
+    "sdist_to_wheel": "passed",
+    "archive_metadata_and_native_content": "passed via validate_dist for exact local development Version; release tag syntax unit tests pass",
+    "changed_file_hooks": "passed",
+    "diff_check": "passed",
+    "expected_final_skips": [
+      {
+        "count": 3,
+        "test": "test_embedder_runtime.py:197",
+        "reason": "zero-size fixture has no model parameters"
+      },
+      {
+        "count": 2,
+        "test": "test_embedder_runtime.py:208",
+        "reason": "non-finite resistive residual requires extraction"
+      }
+    ],
+    "exploratory_prerequisite_failure": {
+      "log": "build/native-qualification/runtime-tests.log",
+      "sha256": "be21f44190f34365d37582e4fa6e19b910a2234233c593054640e42c02818033",
+      "failed": 23,
+      "setup_errors": 18,
+      "reason": "current 400-byte producer supplied to legacy 368-byte adapter and missing legacy artifacts",
+      "resolved": "correct legacy producer/artifact prerequisites; final 216 passed/5 shape skips"
+    },
+    "abi1_mask_assertion_in_existing_temporal_test": "1 passed; no new temporal ABI 2 qualification",
+    "inplace_build_and_discovery": "passed; source development build only, independent of installed-package evidence"
+  },
+  "review": {
+    "kind": "independent simplify agent",
+    "agent": "/root/simplify",
+    "findings_fixed": [
+      "C mask comparison parentheses",
+      "MSVC setup in test.yml as well as release.yml"
+    ],
+    "final_result": "passes; no blocking findings; no worthwhile additional abstraction"
+  },
+  "reproduction": {
+    "document": "docs/evidence/native-runtime-20261219.md",
+    "build_commands": [
+      "pixi run --manifest-path /home/cdaunt/code/bosdi/pyproject.toml python -m build --no-isolation --sdist ROOT --outdir V/final-dist",
+      "tar -xzf V/final-dist/*.tar.gz -C V/sdist-source",
+      "pixi run --manifest-path /home/cdaunt/code/bosdi/pyproject.toml python -m build --no-isolation --wheel V/sdist-source/bosdi-VERSION --outdir V/final-dist"
+    ],
+    "consumer_commands": [
+      "BOSDI_TEST_RUNTIME=INSTALLED_LIBRARY V/venv/bin/python -m pytest --noconftest -o pythonpath=tests tests/test_parameter_arrays.py -ra",
+      "V/venv/bin/python -m tools.port_reference_arrays --openvaf OV --photonics GPDK_PHOTONICS --output V/final-array-routes --bosdi-library INSTALLED_LIBRARY",
+      "cargo test --manifest-path V/circulox-source/Cargo.toml --locked -p gdsf-circuitsim --no-default-features --features osdi,rslab --test osdi_reference_arrays -- --include-ignored",
+      "cargo test --manifest-path V/circulox-source/Cargo.toml --locked -p gdsf-circuitsim-engine --features osdi --test osdi_parameter_arrays --test osdi_current_abi --test osdi_bound_step -- --include-ignored"
+    ]
+  },
+  "logs": {
+    "final-sdist.log": {
+      "path": "build/native-qualification/final-sdist.log",
+      "sha256": "45fd2018874a2aba2b7875c1cb3794ee9ca120d14eba5ddc3525860c33b4e7e1"
+    },
+    "sdist-wheel.log": {
+      "path": "build/native-qualification/sdist-wheel.log",
+      "sha256": "0e440e8782a67ed22a1669f514ef1118493046eb60ad0347de20af1b4faf8029"
+    },
+    "circulox-build.log": {
+      "path": "build/native-qualification/circulox-build.log",
+      "sha256": "2230a482a2ba3d5d42dd105ced9fb7c8c23adb7c82667346e2d03a34d1d07b42"
+    },
+    "final-fresh-smoke.log": {
+      "path": "build/native-qualification/final-fresh-smoke.log",
+      "sha256": "b2f56b4e31fd1107a70392f0d19fff3ed28144cb89a9168b11fbd9dd0762c6c9"
+    },
+    "final-fresh-native-only.log": {
+      "path": "build/native-qualification/final-fresh-native-only.log",
+      "sha256": "8e033470999ac9901dc9a4f70641314f4930f76727d67e90ec257321fce9c174"
+    },
+    "final-native-only.log": {
+      "path": "build/native-qualification/final-native-only.log",
+      "sha256": "eeee4fc3b51cab04cb347b9fd54c02fd2bd033d5012155885bdd08194e646c24"
+    },
+    "final-smoke.log": {
+      "path": "build/native-qualification/final-smoke.log",
+      "sha256": "ad1e6b640eb05a0833601603688844d73bbda1be7302ac7940040458e8e41ed4"
+    },
+    "final-linkage.log": {
+      "path": "build/native-qualification/final-linkage.log",
+      "sha256": "6b15b2d5770d72ec09596ba01997419d243c799d85a6e398828761e55e6c32b6"
+    },
+    "final-array-tests.log": {
+      "path": "build/native-qualification/final-array-tests.log",
+      "sha256": "7b346d457ce96ed6300194acc90bec34e92d1085f5d6b1dc9840088de957dbf1"
+    },
+    "final-runtime-tests.log": {
+      "path": "build/native-qualification/final-runtime-tests.log",
+      "sha256": "04e1e9f151f9fcf2a831301a2bc9bcdc2fc21a7dacbc029e86d822e69be91d5f"
+    },
+    "rust-tests.log": {
+      "path": "build/native-qualification/rust-tests.log",
+      "sha256": "562c043e200105b466e66e152416ea2af1592a6c0a75ea652e3eacb2307619aa"
+    },
+    "final-circulox-array-routes.log": {
+      "path": "build/native-qualification/final-circulox-array-routes.log",
+      "sha256": "083fe1dcc237df5ebcd086050e31b69081eda10b8743bc4fc8a275265335c5fd"
+    },
+    "final-circulox-rust-public.log": {
+      "path": "build/native-qualification/final-circulox-rust-public.log",
+      "sha256": "766a1dbddebcf1e32196d7c6b8c2cce034e6e18e61b59c0129b7223ce056f85b"
+    },
+    "final-circulox-engine.log": {
+      "path": "build/native-qualification/final-circulox-engine.log",
+      "sha256": "1d7c19165aca9f69a312e65cf344a362e37cc97724e71ab65c12140d78ac979c"
+    },
+    "final-dist-validation.log": {
+      "path": "build/native-qualification/final-dist-validation.log",
+      "sha256": "5f3a258500e2c2098b948be814432e4fc47d7d299ffca1629beff0fa91602997"
+    },
+    "pre-commit-final.log": {
+      "path": "build/native-qualification/pre-commit-final.log",
+      "sha256": "b5fd2186c75266c99217fb3f57ad1d60a8dcf553e86b4cf900a61689948d0369"
+    },
+    "abi1-mask-test.log": {
+      "path": "build/native-qualification/abi1-mask-test.log",
+      "sha256": "cdb4ae2b871b307e369c381ffdd7fb19a80592457194657b13f0df70bc5f85ce"
+    },
+    "inplace-build.log": {
+      "path": "build/native-qualification/inplace-build.log",
+      "sha256": "35aaf42c8fae0ddd5b3cdceefc6c7732cae442bc67242b4f5d8630d693c80a17"
+    },
+    "inplace-discovery.log": {
+      "path": "build/native-qualification/inplace-discovery.log",
+      "sha256": "366d06c1ff9486d4ab5148aa19b2e0c9fc3789b47f42ca5b46d57ce9f48eb775"
+    },
+    "evidence-hooks.log": {
+      "path": "build/native-qualification/evidence-hooks.log",
+      "sha256": "c41f514bfbdefd35ded67df56f4b32379eb8fba4a907a6d84d83723a132cf8b0"
+    },
+    "evidence-hooks-final.log": {
+      "path": "build/native-qualification/evidence-hooks-final.log",
+      "sha256": "5e8d0725516b001476ba309338d8b90c4206ab0cb4fa0348b3cdbcd50a5a8759"
+    }
+  },
+  "outside_scope": [
+    "integer/string overrides in array-containing models",
+    "general array-valued JSON",
+    "parameter differentiation",
+    "temporal ABI 2",
+    "default pin promotion"
+  ],
+  "release_steps": [
+    "authorize and delegate commit workflow",
+    "choose new canonical release version/tag, never replace v0.1.10",
+    "run release matrix, final repaired-wheel installed smoke/array and Circulox consumers on each promoted platform",
+    "record final source/package/installed-library hashes",
+    "authorize publication separately",
+    "authorize and requalify downstream pin promotion separately"
+  ]
+}

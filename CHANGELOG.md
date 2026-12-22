@@ -7,7 +7,31 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- **Breaking:** `osdi-0.5` and version-only 0.5 loading now select the current layout, including Python/Circulax.
+  Historical 0.5 layouts and the former source-suffixed tag reject. Version 0.4 remains supported. Python supports
+  scalar parameters; arrays still require the checked native parameter API.
+
+## [0.1.11] - 2026-12-19
+
+### Fixed
+
+- Wheels now include an independent Rust shared library for native hosts. Discover its installed path with
+  `python -I -m bosdi.runtime`, without importing JAX or initializing Python in the native process. Runtime ABI 1,
+  capability bits 128/256 and the explicit current loader and parameter-array symbols are retained.
+- Installed-wheel gates now verify standalone native loading, required capability bits and symbols in fresh
+  environments. Release validation rejects wheels missing the native runtime or discovery module.
+
+## [0.1.10] - 2026-12-19
+
 ### Added
+
+- Static OSDI 0.5 provider loading and separate temporal ABI v2 entry points, with descriptor admission, raw hidden-node
+  preservation and capability-gated runtime metadata.
+
+- Checked fixed-size real OSDI parameter arrays, including complete per-lane setup, compiler defaults, delay preparation
+  and transactional staged rebinding.
 
 - Explicit checked runtime context options, advertised by capability bit 64, with a current capability mask of 95.
   Legacy context behavior is preserved; callers opt into AC-without-STATIC and delay-input-scope evaluation.
@@ -129,5 +153,6 @@ defects they targeted are gone, and the repairs would otherwise be applied to al
 - Full `jax.grad()` / `jax.jit()` composition support through OSDI models
 
 [0.1.0]: https://github.com/gdsfactory/bosdi/releases/tag/v0.1.0
+[0.1.10]: https://github.com/gdsfactory/bosdi/releases/tag/v0.1.10
 [0.1.6]: https://github.com/gdsfactory/bosdi/releases/tag/v0.1.6
 [0.2.0]: https://github.com/gdsfactory/bosdi/releases/tag/v0.2.0
