@@ -84,7 +84,7 @@ def test_missing_sdist_rejected(tmp_path):
 )
 def test_generated_or_external_test_artifacts_rejected(tmp_path, entry):
     distributions(tmp_path)
-    path = next(tmp_path.glob("*.tar.gz"))
+    path = tmp_path / "bosdi-0.1.8.tar.gz"
     with tarfile.open(path) as archive:
         metadata = archive.extractfile("bosdi-0.1.8/PKG-INFO").read()
     with tarfile.open(path, "w:gz") as archive:
