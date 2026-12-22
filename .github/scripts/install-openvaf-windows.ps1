@@ -30,7 +30,7 @@ if ((Get-FileHash $xmlArchive -Algorithm SHA256).Hash -ne "28a92f6ab1f311acf5e47
 if ($LASTEXITCODE -ne 0) { throw "libxml2 extraction failed" }
 $xmlBuild = Join-Path $env:RUNNER_TEMP "openvaf-libxml-build"
 $xmlOptions = @(
-    "-DBUILD_SHARED_LIBS=OFF", "-DCMAKE_BUILD_TYPE=Release"
+    "-DBUILD_SHARED_LIBS=OFF", "-DCMAKE_BUILD_TYPE=Release", "-DCMAKE_C_COMPILER=cl"
 )
 # Match LLVM 18.1.8's llvm/utils/release/build_llvm_release.bat.
 $disabledFeatures = @(
