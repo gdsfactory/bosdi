@@ -34,20 +34,25 @@ def test_invalid_release_tags(tag):
 def distributions(
     directory, version="0.1.8", metadata_version=None, native=True, discovery=True
 ):
-    metadata = f"Metadata-Version: 2.1\nName: bosdi\nVersion: {metadata_version or version}\n".encode()
-    with zipfile.ZipFile(
-        directory / f"bosdi-{version}-cp313-cp313-linux_x86_64.whl", "w"
-    ) as archive:
-        archive.writestr(f"bosdi-{version}.dist-info/METADATA", metadata)
-        if native:
-            archive.writestr("bosdi/libbosdi.so", b"native runtime fixture")
-        if discovery:
-            archive.writestr("bosdi/runtime.py", b"discovery fixture")
-
-    with tarfile.open(directory / f"bosdi-{version}.tar.gz", "w:gz") as archive:
-        member = tarfile.TarInfo(f"bosdi-{version}/PKG-INFO")
-        member.size = len(metadata)
-        archive.addfile(member, io.BytesIO(metadata))
+    for name in ("bosdi", "bosdi-runtime"):
+        stem = name.replace("-", "_")
+        metadata = f"Metadata-Version: 2.1\nName: {name}\nVersion: {metadata_version or version}\n"
+        if name == "bosdi":
+            metadata += f"Requires-Dist: bosdi-runtime=={version}\n"
+        metadata = metadata.encode()
+        with zipfile.ZipFile(
+            directory / f"{stem}-{version}-cp313-cp313-linux_x86_64.whl", "w"
+        ) as archive:
+            archive.writestr(f"{stem}-{version}.dist-info/METADATA", metadata)
+            if name == "bosdi-runtime":
+                if native:
+                    archive.writestr("bosdi/libbosdi.so", b"native runtime fixture")
+                if discovery:
+                    archive.writestr("bosdi/runtime.py", b"discovery fixture")
+        with tarfile.open(directory / f"{stem}-{version}.tar.gz", "w:gz") as archive:
+            member = tarfile.TarInfo(f"{stem}-{version}/PKG-INFO")
+            member.size = len(metadata)
+            archive.addfile(member, io.BytesIO(metadata))
 
 
 def test_matching_distributions(tmp_path):
@@ -69,8 +74,8 @@ def test_renamed_stale_distributions_rejected(tmp_path):
 
 def test_missing_sdist_rejected(tmp_path):
     distributions(tmp_path)
-    next(tmp_path.glob("*.tar.gz")).unlink()
-    with pytest.raises(ValueError, match="both wheels and an sdist"):
+    next(tmp_path.glob("bosdi-*.tar.gz")).unlink()
+    with pytest.raises(ValueError, match="both bosdi and bosdi-runtime"):
         release.validate_dist(tmp_path, Version("0.1.8"))
 
 
@@ -79,7 +84,7 @@ def test_missing_sdist_rejected(tmp_path):
 )
 def test_generated_or_external_test_artifacts_rejected(tmp_path, entry):
     distributions(tmp_path)
-    path = next(tmp_path.glob("*.tar.gz"))
+    path = tmp_path / "bosdi-0.1.8.tar.gz"
     with tarfile.open(path) as archive:
         metadata = archive.extractfile("bosdi-0.1.8/PKG-INFO").read()
     with tarfile.open(path, "w:gz") as archive:

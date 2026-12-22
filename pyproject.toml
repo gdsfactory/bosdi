@@ -26,6 +26,7 @@ classifiers = [
 # --- IF YOU ARE LEAVING PIXI (Using uv, poetry, pip, etc.) ---
 # Standard PyPI dependencies go here.
 dependencies = [
+  "bosdi-runtime==0.1.13",
   "equinox>=0.11",
   "jax>=0.7.0,<0.8",
   "jaxlib>=0.7.0,<0.8",
@@ -110,6 +111,7 @@ python-build = ">=1.2.2,<2"
 wheel = ">=0.45.0,<1"
 
 [tool.pixi.pypi-dependencies]
+bosdi-runtime = { path = "packages/bosdi-runtime", editable = true }
 jax = ">=0.7.0,<0.8"  # needs to be installed from pypi for windows support
 jaxlib = ">=0.7.0,<0.8"
 
@@ -161,9 +163,9 @@ test = "pytest -v"
 build = "python setup.py build_ext --inplace"
 build-clean = "rm -rf build/ && find . -name 'osdi_shim_nb*.so' -delete && python setup.py build_ext --inplace"
 # Wheel must use --no-isolation so the pixi env provides jaxlib's XLA FFI headers.
-wheel = "python -m build --no-isolation --wheel"
-sdist = "python -m build --no-isolation --sdist"
-dist = "python -m build --no-isolation"
+wheel = "python -m build --no-isolation --wheel packages/bosdi-runtime --outdir dist && python -m build --no-isolation --wheel"
+sdist = "python -m build --no-isolation --sdist packages/bosdi-runtime --outdir dist && python -m build --no-isolation --sdist"
+dist = "python -m build --no-isolation packages/bosdi-runtime --outdir dist && python -m build --no-isolation"
 publish = "python -m twine upload dist/*"
 install-openvaf = "cargo install --git https://github.com/cdaunt/OpenVAF openvaf-driver --features llvm18"
 
