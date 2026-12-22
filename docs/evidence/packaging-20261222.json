@@ -28,6 +28,20 @@
     {
       "command": "scripts/check_ownership.py --full after bosdi 0.1.12 uninstall and 0.1.13 wheel installation",
       "result": "pass; pip check passed; runtime files retained after adapter removal"
+    },
+    {
+      "command": "uv build --wheel --python 3.12 --out-dir /tmp/bosdi-dev-wheels; python scripts/smoke_wheel.py --install-from /tmp/bosdi-dev-wheels",
+      "development_wheels": {
+        "bosdi-0.1.13.dev1+g7a9514333.d20261222-cp312-cp312-linux_x86_64.whl": "b2493fd89ec3729b92d6487e51e011149fea9c6711b4a631d81086ba7f65e13e",
+        "bosdi_runtime-0.1.13-py3-none-linux_x86_64.whl": "9bf80c62283b96d6842198829323ca05b5e8e6b3342b659e2cb93ce859944b15"
+      },
+      "initial_ci_finding": "https://github.com/gdsfactory/bosdi/actions/runs/50928601246/job/157214940854",
+      "result": "pass: actual SCM-suffixed development adapter wheel resolves normally against its exact declared runtime cohort; installed ownership and standalone native loading pass",
+      "scope": "ownership checker now verifies exact declared runtime dependency, while release.py retains matching published version/tag enforcement"
+    },
+    {
+      "command": "GitHub Linux test job for the companion PR",
+      "result": "557 passed; 146 skipped before the development-version ownership-check assertion; checker fix tested separately and CI rerun pending"
     }
   ],
   "date": "2026-12-22",
@@ -42,7 +56,8 @@
       "pip ownership migration documented and approved by user",
       "BOSDI namespace packaging supports editable/source imports",
       "routing samples defer optional imports and give installation guidance",
-      "runtime ownership checked by wheel smoke; unused adapter packaging branches removed"
+      "runtime ownership checked by wheel smoke; unused adapter packaging branches removed",
+      "General ownership checker validates exact declared runtime cohort for SCM development builds; strict matching release versions remain enforced by release.py"
     ],
     "result": "no remaining concrete blockers after fixes",
     "reviewer": "separate simplify_review agent"

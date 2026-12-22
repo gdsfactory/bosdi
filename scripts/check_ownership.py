@@ -27,7 +27,12 @@ def main():
             assert path.is_file(), (name, path)
     assert owners[library.resolve()] == "bosdi-runtime"
     if args.full:
-        assert md.version("bosdi") == md.version("bosdi-runtime")
+        # SCM development versions carry a suffix; their declared runtime cohort
+        # must still match exactly. Release validation separately enforces equal
+        # distribution versions for published artifacts.
+        expected = f"bosdi-runtime=={md.version('bosdi-runtime')}"
+        requirements = [value.replace(" ", "") for value in md.requires("bosdi") or []]
+        assert expected in requirements, (expected, requirements)
     else:
         installed = {d.metadata["Name"].lower() for d in md.distributions()}
         assert not {"jax", "jaxlib", "equinox", "sax", "circulax"} & installed
